@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverActions: true, // only if you really need it
-  },
   images: {
     remotePatterns: [
       {
