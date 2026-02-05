@@ -35,23 +35,23 @@ export const links = [
 export const experiencesData = [
   {
     title: "Lecturer in Statistics and Data Analysis",
-    location: "Doha, Qatar",
+    location: "Doha, Qatar 🇶🇦",
     description:
       "Delivered lectures on complex statistical topics, preparing students for exams. Utilized tools like Python, R, and Excel in teaching, developing students' analytical and problem-solving skills.",
     icon: React.createElement(CgWorkAlt),
-    date: "July 2024 - July 2025",
+    date: "July 2024 - December 2025",
   },
   {
     title: "Freelance & Front-End Developer",
-    location: "Leicester, UK",
+    location: "Leicester, UK 🇬🇧",
     description:
       "As a freelance and in-house developer, I created and maintained web applications for a B2B startup. I successfully delivered high-quality projects using technologies like React, Next.js, Redux, and Tailwind, directly improving the user experience and service offering.",
     icon: React.createElement(FaReact),
-    date: "June 2023 - July 2025",
+    date: "June 2023 - November 2025",
   },
   {
     title: "Data Analyst",
-    location: "Ashby-de-la-Zouch, UK",
+    location: "Ashby-de-la-Zouch, UK 🇬🇧",
     description:
       "Promoted to Data Analyst, where I developed and implemented data-driven reports in Power BI and Excel. These reports provided actionable insights that significantly improved company KPIs, including delivery time and fleet utilization.",
     icon: React.createElement(CgWorkAlt),
@@ -59,7 +59,7 @@ export const experiencesData = [
   },
   {
     title: "Transport Coordinator & Fleet Management",
-    location: "Manchester, UK",
+    location: "Manchester, UK 🇬🇧",
     description:
       "Managed and optimized a fleet of 150 drivers, serving as the main point of contact for clients. I leveraged data analysis to make strategic decisions that significantly improved efficiency, customer satisfaction, and fleet utilization.",
     icon: React.createElement(CgWorkAlt),
@@ -67,7 +67,7 @@ export const experiencesData = [
   },
   {
     title: "Education",
-    location: "Manchester, UK",
+    location: "Manchester, UK 🇬🇧",
     description:
       "I hold a Bachelor's degree in International Business Management and a Master's in Data Analysis from Manchester Metropolitan University. I have also completed numerous bootcamps to specialize in technologies such as React, Next.js, Redux, and TypeScript.",
     icon: React.createElement(LiaUniversitySolid),

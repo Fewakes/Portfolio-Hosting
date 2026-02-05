@@ -58,17 +58,14 @@ export default function Intro() {
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <span className="font-bold">Hello, I&apos;m Jacob</span>, a{" "}
-        <span className="font-bold">front-end developer</span> &{" "}
-        <span className="font-bold">data analyst</span>. My unique background in
-        analytics and development allows me to build robust, user-friendly
-        applications while also leveraging data to{" "}
-        <span className="italic">drive strategic improvements. </span>I
-        specialise in the{" "}
-        <span className="underline">React and Next.js ecosystem</span> and am
-        passionate about{" "}
-        <span className="italic">creating clean, maintainable code</span> that
-        directly contributes to a company&apos;s success.
+        <span className="font-bold">Hello, I&apos;m Jacob</span> — a{" "}
+        <span className="font-bold">data analyst and front-end developer</span>.
+        I combine strong analytical thinking with modern web technologies to
+        build tools, dashboards, and applications that are both{" "}
+        <span className="italic">insightful and user-friendly</span>. My work
+        focuses on turning data into meaningful solutions while delivering
+        clean, scalable interfaces using the{" "}
+        <span className="underline">React and Next.js ecosystem</span>.
       </motion.h1>
 
       <motion.div

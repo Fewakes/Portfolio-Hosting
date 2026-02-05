@@ -11,7 +11,7 @@ export default function About() {
   return (
     <motion.section
       ref={ref}
-      className=" mb-28 max-w-[45rem] text-center leading-8 sm:mb-40 scroll-mt-28"
+      className="mb-28 max-w-[45rem] text-center leading-8 sm:mb-40 scroll-mt-28"
       initial={{ opacity: 0, y: 100 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.175 }}
@@ -19,24 +19,29 @@ export default function About() {
     >
       <SectionHeading>About me</SectionHeading>
       <p className="mb-3 text-base">
-        After graduating with a degree in{" "}
-        <span className="font-medium">Management & Analytics</span>, I decided
-        to pursue my passion for programming and data analysis. I enrolled for a
-        variety of courses and learned{" "}
-        <span className="font-medium">
-          front-end web development, data manipulation & analysis{" "}
-        </span>
-        . <span className="italic">My favourite part of programming</span> is
-        the problem-solving aspect, as well as the never-ending
-        &apos;chase&apos; to learn new things. I{" "}
-        <span className="underline">love</span> the feeling of finally figuring
-        out a solution to a problem. My core stack is{" "}
-        <span className="font-medium">React.js</span>. I am also familiar with
-        TypeScript. I am always looking to learn new technologies.
+        I started my career with a background in{" "}
+        <span className="font-medium">management and analytics</span>, where I
+        developed a strong passion for problem-solving and data-driven thinking.
+        Over time, that interest naturally expanded into{" "}
+        <span className="font-medium">software development</span> — I wanted not
+        only to analyse systems, but also to build them.
       </p>
+
+      <p className="mb-3 text-base">
+        Today, I focus on{" "}
+        <span className="font-medium">front-end development</span> and
+        continuing to strengthen my{" "}
+        <span className="font-medium">data analysis </span>skills. This
+        combination helps me create applications that are clean, scalable, and
+        aligned with real business needs. My core stack includes{" "}
+        <span className="font-medium">React, Next.js, and TypeScript</span>, and
+        I’m always exploring new tools that improve the way I build.
+      </p>
+
       <p className="text-base">
-        When I&apos;m not coding, I enjoy going go-karting, watching F1, and
-        doing anything <span className="font-medium">motorsports</span> related.
+        When I&apos;m not coding, I&apos;m usually watching{" "}
+        <span className="font-medium">F1</span>, go-karting, or doing anything{" "}
+        <span className="font-medium">motorsports</span> related.
       </p>
     </motion.section>
   );
