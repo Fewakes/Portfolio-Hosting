@@ -2,8 +2,8 @@
 
 Personal site for **Jacob Slojkowski, Data Platform Engineer** (Microsoft Fabric · Power BI · SQL Server BI).
 
-Built with **Next.js (App Router)**, **Tailwind CSS**, **Framer Motion** and a hand-written Canvas animation.
-Contact form email goes through **Resend**.
+Built with **Next.js (App Router)**, **Tailwind CSS**, **Framer Motion**, **Three.js** (the 3D "Approach" section)
+and a hand-written Canvas animation in the hero. Contact form email goes through **Resend**.
 
 ## Run it locally
 
@@ -37,6 +37,9 @@ Almost everything you'd want to change is in **`lib/data.ts`**:
 | Footer trademark and disclaimer text | `legal` |
 
 The code samples in the "languages" console are in `lib/snippets.ts`.
+The four steps of the 3D "Approach" section are `dataStory` in `lib/data.ts`; the 3D scene itself is
+`components/data-story-scene.ts` (Three.js is only downloaded when that section is about to appear on screen,
+and the section falls back to a plain background if WebGL isn't available).
 
 ### Real project screenshots
 
@@ -59,7 +62,8 @@ The **Download CV** button serves `public/MyCV.pdf`. Replace that file to update
 app/            layout (fonts, SEO, JSON-LD), page, global styles, icons
 components/     one file per section (hero, about, expertise, toolkit, projects, experience, contact)
 components/ui/  small reusable effects (magnetic buttons, spotlight cards, tilt, counters, reveal)
-lib/            content (data.ts), code samples (snippets.ts), hooks
+lib/            content (data.ts), code samples (snippets.ts), hooks, scroll helpers (story.ts)
+types/          small local typings for the parts of Three.js the site uses
 actions/        server action that sends the contact-form email
 public/         CV, thumbnails, link-preview image (og.png)
 ```

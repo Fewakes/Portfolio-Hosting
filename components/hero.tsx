@@ -185,8 +185,8 @@ export default function Hero() {
       </div>
 
       <motion.a
-        href="#about"
-        aria-label="Scroll to About"
+        href="#approach"
+        aria-label="Scroll to the approach"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.6, duration: 1 }}

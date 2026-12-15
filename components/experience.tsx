@@ -106,7 +106,7 @@ export default function Experience() {
   return (
     <section ref={ref} id="experience" className="container-site relative py-24 sm:py-32">
       <SectionHeading
-        index="05"
+        index="06"
         eyebrow="Experience"
         title={
           <>

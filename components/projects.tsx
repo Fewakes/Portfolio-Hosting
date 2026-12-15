@@ -120,7 +120,7 @@ export default function Projects() {
   return (
     <section ref={ref} id="work" className="container-site relative py-24 sm:py-32">
       <SectionHeading
-        index="04"
+        index="05"
         eyebrow="Work"
         title={
           <>

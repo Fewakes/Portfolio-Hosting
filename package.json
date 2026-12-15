@@ -34,6 +34,7 @@
     "react-vertical-timeline-component": "^3.6.0",
     "resend": "^6.0.3",
     "tailwindcss": "3.3.2",
+    "three": "0.186.1",
     "typescript": "5.1.5"
   },
   "devDependencies": {

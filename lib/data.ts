@@ -90,6 +90,35 @@ export const marqueeRows: string[][] = [
   ],
 ];
 
+// ── Approach (3D scroll story) ───────────────────────────────────────────────
+
+export const dataStory = [
+  {
+    step: "01",
+    title: "Ingest the mess",
+    body: "Rows from SQL Server, APIs, files and event streams: duplicated, late and inconsistent. Every real data platform starts here.",
+    tags: ["Data Factory", "Pipelines", "Dataflows Gen2"],
+  },
+  {
+    step: "02",
+    title: "Refine it in layers",
+    body: "Bronze keeps the raw copy, silver cleans and conforms it, gold makes it business-ready. Delta tables in OneLake.",
+    tags: ["OneLake", "Lakehouse", "Delta", "PySpark"],
+  },
+  {
+    step: "03",
+    title: "Model it as a star",
+    body: "A fact table at the centre, dimensions around it, measures in DAX and security in RLS. Fast because it is shaped right.",
+    tags: ["Semantic model", "DAX", "RLS", "Direct Lake"],
+  },
+  {
+    step: "04",
+    title: "Deliver decisions",
+    body: "Reports that answer the question, refresh on time and stay correct, from interactive Power BI to pixel-perfect paginated reports.",
+    tags: ["Power BI", "Paginated reports", "Report Server"],
+  },
+];
+
 // ── About ────────────────────────────────────────────────────────────────────
 
 export const aboutStatement: { text: string; em?: boolean; accent?: boolean }[] = [

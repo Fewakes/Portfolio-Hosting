@@ -105,7 +105,7 @@ export default function Toolkit() {
   return (
     <section ref={ref} id="toolkit" className="container-site relative py-24 sm:py-32">
       <SectionHeading
-        index="03"
+        index="04"
         eyebrow="Toolkit"
         title={
           <>

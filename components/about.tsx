@@ -61,7 +61,7 @@ export default function About() {
         viewport={{ once: true }}
         transition={{ duration: 0.7 }}
       >
-        <span className="text-ink-400">01</span>
+        <span className="text-ink-400">02</span>
         <span aria-hidden className="h-px w-10 bg-gradient-to-r from-brand-teal to-transparent" />
         About
       </motion.p>

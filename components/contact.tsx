@@ -104,7 +104,7 @@ export default function Contact() {
         <div className="relative grid gap-14 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="eyebrow flex items-center gap-3">
-              <span className="text-ink-400">06</span>
+              <span className="text-ink-400">07</span>
               <span aria-hidden className="h-px w-10 bg-gradient-to-r from-brand-teal to-transparent" />
               Contact
             </p>
