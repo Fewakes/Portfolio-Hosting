@@ -1,153 +1,611 @@
-import { url } from "inspector";
-import React from "react";
+// ─────────────────────────────────────────────────────────────────────────────
+//  ALL SITE CONTENT LIVES IN THIS FILE.
+//  Change text, links, projects and experience here; the components read it.
+// ─────────────────────────────────────────────────────────────────────────────
 
-import { CgWorkAlt } from "react-icons/cg";
-import { FaReact } from "react-icons/fa";
-import { LiaUniversitySolid } from "react-icons/lia";
+export const site = {
+  name: "Jacob Slojkowski",
+  firstName: "Jacob",
+  initials: "JS",
+  title: "Data Platform Engineer",
+  focus: "Microsoft Fabric · Power BI · SQL Server BI",
+  location: "Kraków, Poland",
+  timeZone: "Europe/Warsaw",
+  email: "slojkowski33@gmail.com",
+  linkedin: "https://www.linkedin.com/in/jacob-slojkowski-617411145/",
+  github: "https://github.com/Fewakes",
+  // Replace public/MyCV.pdf with your current CV (same file name), or change this path.
+  cvUrl: "/MyCV.pdf",
+  photoUrl: "https://i.ibb.co/67kg94j8/IMG-7736.jpg",
+  // Used for SEO and link previews. Change it if your domain is different.
+  url: "https://jacobslojkowski.com",
+  employer: "LTM",
+  employerNote: "formerly LTIMindtree",
+  description:
+    "Data Platform Engineer in Kraków specialising in Microsoft Fabric, Power BI and SQL Server BI (Analysis Services, Reporting Services, Power BI Report Server), with the full-stack skills to build the apps on top.",
+};
 
 export const links = [
+  { name: "Home", hash: "#home" },
+  { name: "About", hash: "#about" },
+  { name: "Expertise", hash: "#expertise" },
+  { name: "Toolkit", hash: "#toolkit" },
+  { name: "Work", hash: "#work" },
+  { name: "Experience", hash: "#experience" },
+  { name: "Contact", hash: "#contact" },
+] as const;
+
+// ── Hero ─────────────────────────────────────────────────────────────────────
+
+export const heroFocus = [
+  "Microsoft Fabric",
+  "Power BI",
+  "Analysis Services",
+  "Reporting Services",
+  "Fabric Data Factory",
+  "DAX & Power Query",
+  "T-SQL",
+] as const;
+
+export const heroStats = [
+  { value: 7, suffix: "", label: "Microsoft data & BI products I support" },
+  { value: 6, suffix: "+", label: "full-stack apps designed and shipped" },
+  { value: 3, suffix: "", label: "countries worked in: UK, Qatar, Poland" },
+];
+
+export const marqueeRows: string[][] = [
+  [
+    "Microsoft Fabric",
+    "Power BI",
+    "DAX",
+    "Power Query (M)",
+    "T-SQL",
+    "SSAS Tabular",
+    "Azure Analysis Services",
+    "SSRS",
+    "Power BI Report Server",
+    "Data Factory",
+    "Dataflows Gen2",
+    "OneLake",
+    "Lakehouse",
+    "Warehouse",
+    "Direct Lake",
+  ],
+  [
+    "PySpark",
+    "Spark SQL",
+    "Python",
+    "Star-schema modelling",
+    "XMLA endpoint",
+    "DAX Studio",
+    "Tabular Editor",
+    "SQL Server",
+    "PostgreSQL",
+    "TypeScript",
+    "React",
+    "Next.js",
+    "Supabase",
+    "Node.js",
+    "CI/CD",
+  ],
+];
+
+// ── About ────────────────────────────────────────────────────────────────────
+
+export const aboutStatement: { text: string; em?: boolean; accent?: boolean }[] = [
+  { text: "I've seen data from every side: as the" },
+  { text: "operations lead", em: true },
+  { text: "who needed answers, the" },
+  { text: "analyst", em: true },
+  { text: "who built the reports, the" },
+  { text: "developer", em: true },
+  { text: "who shipped the apps, and now the" },
+  { text: "engineer", em: true },
+  { text: "who keeps enterprise data platforms" },
+  { text: "fast, correct and trusted.", accent: true },
+];
+
+export const lenses = [
   {
-    name: "Home",
-    hash: "#home",
+    icon: "ops",
+    kicker: "The operator",
+    title: "I know what a KPI has to answer",
+    body: "Before data was my job, I coordinated a 150-driver nationwide fleet and managed Jaguar Land Rover's event fleet. I've been the stakeholder waiting for the report, so I build for the decision, not the dashboard.",
   },
   {
-    name: "About",
-    hash: "#about",
+    icon: "analyst",
+    kicker: "The analyst & teacher",
+    title: "Statistics, made simple",
+    body: "A master's in Data Analysis, Power BI reporting that moved delivery-time and fleet-utilisation KPIs, then 18 months teaching statistics in Doha: regression, ANOVA and hypothesis testing.",
   },
   {
-    name: "Projects",
-    hash: "#projects",
-  },
-  {
-    name: "Skills",
-    hash: "#skills",
-  },
-  {
-    name: "Experience",
-    hash: "#experience",
-  },
-  {
-    name: "Contact",
-    hash: "#contact",
+    icon: "engineer",
+    kicker: "The engineer",
+    title: "Platforms, from the inside",
+    body: "Full-time on the internals of Microsoft Fabric, Power BI and SQL Server BI: how models refresh, scale and break. I also build full-stack React and Next.js apps on Postgres backends.",
   },
 ] as const;
 
-export const experiencesData = [
+export const offTheClock = "Off the clock: Formula 1, karting and anything with an engine.";
+
+// ── Expertise: current role ──────────────────────────────────────────────────
+
+export const currentRole = {
+  title: "Support Engineer",
+  domain: "Microsoft Data Platform",
+  company: "LTM",
+  companyNote: "formerly LTIMindtree",
+  location: "Kraków, Poland",
+  since: "Aug 2026",
+  summary:
+    "Full-time and exclusively on Microsoft's BI and data-integration stack. I own complex technical cases end to end, from first triage to proven root cause, for enterprise customers worldwide, and I work alongside senior escalation and product engineering teams when an issue goes deep.",
+};
+
+export const platformProducts = [
   {
-    title: "Lecturer in Statistics and Data Analysis",
-    location: "Doha, Qatar 🇶🇦",
-    description:
-      "Delivered lectures on complex statistical topics, preparing students for exams. Utilized tools like Python, R, and Excel in teaching, developing students' analytical and problem-solving skills.",
-    icon: React.createElement(CgWorkAlt),
-    date: "July 2024 - December 2025",
+    code: "FABRIC",
+    name: "Microsoft Fabric",
+    scope:
+      "Lakehouse, Warehouse, OneLake and capacities: the unified analytics platform end to end.",
+    tone: "teal",
   },
   {
-    title: "Freelance & Front-End Developer",
-    location: "Leicester, UK 🇬🇧",
-    description:
-      "As a freelance and in-house developer, I created and maintained web applications for a B2B startup. I successfully delivered high-quality projects using technologies like React, Next.js, Redux, and Tailwind, directly improving the user experience and service offering.",
-    icon: React.createElement(FaReact),
-    date: "June 2023 - November 2025",
+    code: "DI",
+    name: "Fabric Data Integration",
+    scope: "Data Factory pipelines, Dataflows Gen2, copy jobs, gateways and connectivity.",
+    tone: "cyan",
   },
   {
-    title: "Data Analyst",
-    location: "Ashby-de-la-Zouch, UK 🇬🇧",
-    description:
-      "Promoted to Data Analyst, where I developed and implemented data-driven reports in Power BI and Excel. These reports provided actionable insights that significantly improved company KPIs, including delivery time and fleet utilization.",
-    icon: React.createElement(CgWorkAlt),
-    date: "June 2022 - May 2024",
+    code: "PBI",
+    name: "Power BI",
+    scope: "Semantic models, DAX, refresh, performance, security and sharing.",
+    tone: "amber",
   },
   {
-    title: "Transport Coordinator & Fleet Management",
-    location: "Manchester, UK 🇬🇧",
-    description:
-      "Managed and optimized a fleet of 150 drivers, serving as the main point of contact for clients. I leveraged data analysis to make strategic decisions that significantly improved efficiency, customer satisfaction, and fleet utilization.",
-    icon: React.createElement(CgWorkAlt),
-    date: "Sept 2020 - May 2022",
+    code: "PBIRS",
+    name: "Power BI Report Server",
+    scope: "On-premises Power BI: deployment, upgrades and scheduled refresh.",
+    tone: "amber",
   },
   {
-    title: "Education",
-    location: "Manchester, UK 🇬🇧",
-    description:
-      "I hold a Bachelor's degree in International Business Management and a Master's in Data Analysis from Manchester Metropolitan University. I have also completed numerous bootcamps to specialize in technologies such as React, Next.js, Redux, and TypeScript.",
-    icon: React.createElement(LiaUniversitySolid),
-    date: "2015 - 2018 (BA) & 2019 (MA)",
+    code: "SSRS",
+    name: "SQL Server Reporting Services",
+    scope: "Paginated reports, data sources, subscriptions and deployment.",
+    tone: "rose",
+  },
+  {
+    code: "SSAS",
+    name: "SQL Server Analysis Services",
+    scope: "Tabular & Multidimensional models, processing, DAX and MDX.",
+    tone: "violet",
+  },
+  {
+    code: "AAS",
+    name: "Azure Analysis Services",
+    scope: "Cloud tabular models, scale-out, XMLA connectivity and migration paths.",
+    tone: "cyan",
+  },
+] as const;
+
+export const coverage = [
+  { label: "Cloud", products: "Fabric, Power BI, Azure Analysis Services" },
+  { label: "On-premises", products: "SSAS, SSRS, Power BI Report Server" },
+  { label: "Hybrid", products: "Gateways, connectivity, migrations" },
+];
+
+export const troubleshootAreas = [
+  "DAX & query performance",
+  "VertiPaq & storage modes",
+  "Refresh & gateway failures",
+  "Connectivity & authentication",
+  "Data modelling & RLS",
+  "Capacity & throttling",
+  "Pipeline & Dataflow failures",
+  "Query folding",
+  "Paginated reports & subscriptions",
+  "Processing & partitions",
+  "Upgrades & migrations",
+];
+
+export const caseProcess = [
+  {
+    step: "01",
+    title: "Triage",
+    body: "Scope the impact. Capture the environment, timeline, timestamps and activity IDs.",
+  },
+  {
+    step: "02",
+    title: "Reproduce",
+    body: "Rebuild the scenario in a lab and isolate one variable at a time.",
+  },
+  {
+    step: "03",
+    title: "Root cause",
+    body: "Traces, logs, DMVs and query plans. Evidence, not guesses.",
+  },
+  {
+    step: "04",
+    title: "Resolve",
+    body: "A fix, a workaround, or an engineering escalation with a clean repro.",
+  },
+  {
+    step: "05",
+    title: "Prevent",
+    body: "Document the pattern and harden the design so it doesn't come back.",
   },
 ];
 
-export const projectsData = [
+// ── Toolkit ──────────────────────────────────────────────────────────────────
+
+export const toolkit = [
+  {
+    id: "fabric",
+    title: "Microsoft Fabric",
+    blurb: "End-to-end analytics on one lake, from ingestion to the semantic model.",
+    wide: true,
+    items: [
+      "OneLake",
+      "Lakehouse",
+      "Warehouse",
+      "Data Factory pipelines",
+      "Dataflows Gen2",
+      "Notebooks (PySpark)",
+      "Direct Lake",
+      "Deployment pipelines",
+      "Capacity admin",
+    ],
+  },
+  {
+    id: "powerbi",
+    title: "Power BI & semantic models",
+    blurb: "Models that are fast, correct and secure.",
+    wide: false,
+    items: [
+      "DAX",
+      "Power Query (M)",
+      "Star schemas",
+      "RLS / OLS",
+      "Incremental refresh",
+      "Composite & DirectQuery",
+      "Calculation groups",
+      "Performance tuning",
+    ],
+  },
+  {
+    id: "sqlbi",
+    title: "SQL Server BI",
+    blurb: "The enterprise BI workhorses.",
+    wide: false,
+    items: [
+      "SSAS Tabular",
+      "SSAS Multidimensional",
+      "Azure Analysis Services",
+      "SSRS",
+      "Power BI Report Server",
+      "XMLA / TMSL",
+      "MDX",
+    ],
+  },
+  {
+    id: "engineering",
+    title: "SQL & data engineering",
+    blurb: "Moving and shaping data reliably.",
+    wide: false,
+    items: [
+      "T-SQL",
+      "Query tuning",
+      "ETL / ELT",
+      "Medallion architecture",
+      "Kimball modelling",
+      "PostgreSQL",
+      "Python & pandas",
+      "PySpark / Spark SQL",
+    ],
+  },
+  {
+    id: "diagnostics",
+    title: "Diagnostics",
+    blurb: "Finding the real root cause, fast.",
+    wide: false,
+    items: [
+      "DAX Studio",
+      "Tabular Editor",
+      "VertiPaq Analyzer",
+      "Profiler & XEvents",
+      "SSMS",
+      "Performance Analyzer",
+      "Fiddler & HAR traces",
+      "Repro labs",
+    ],
+  },
+  {
+    id: "product",
+    title: "Product engineering",
+    blurb: "I build the apps on top of the data, too.",
+    wide: true,
+    items: [
+      "TypeScript",
+      "React",
+      "Next.js",
+      "Node.js",
+      "Supabase",
+      "Tailwind CSS",
+      "PWA & offline (IndexedDB)",
+      "End-to-end testing",
+      "CI/CD",
+      "Vercel & Cloudflare",
+    ],
+  },
+  {
+    id: "analytics",
+    title: "Analytics & statistics",
+    blurb: "The maths behind the measures.",
+    wide: false,
+    items: [
+      "Regression",
+      "ANOVA",
+      "Hypothesis testing",
+      "Excel (advanced)",
+      "R",
+      "KPI design",
+      "Data storytelling",
+    ],
+  },
+] as const;
+
+// ── Work ─────────────────────────────────────────────────────────────────────
+
+export type ProjectVisualKind = "booking" | "fitness" | "finance";
+
+export type FeaturedProject = {
+  id: string;
+  index: string;
+  title: string;
+  category: string;
+  summary: string;
+  highlights: string[];
+  stack: string[];
+  status: string;
+  visual: ProjectVisualKind;
+  // Optional real screenshot (e.g. "/projects/gryf.png" in /public). Replaces the illustration.
+  image?: string;
+  liveUrl?: string;
+  codeUrl?: string;
+};
+
+export const featuredProjects: FeaturedProject[] = [
+  {
+    id: "counselling",
+    index: "01",
+    title: "Counselling Practice Platform",
+    category: "Booking platform · Private practice",
+    summary:
+      "A booking platform for a private counselling practice working with clients in Qatar, the UK and Poland. Clients book online, and the practice runs from a secure staff area with per-country views, private notes and live stats.",
+    highlights: [
+      "Online booking for clients across three countries",
+      "Secure staff area with per-country tabs and private session notes",
+      "Practice overview with booking stats and charts",
+      "Transactional email and a Postgres backend",
+    ],
+    stack: ["Next.js 15", "TypeScript", "Supabase", "PostgreSQL", "Resend", "Vercel"],
+    status: "Live",
+    visual: "booking",
+    // liveUrl: "https://…",
+  },
+  {
+    id: "gryf",
+    index: "02",
+    title: "Gryf",
+    category: "Fitness · Offline-first PWA",
+    summary:
+      "A free, bilingual (EN / PL) workout tracker that keeps working with no signal in the gym and syncs when it can. Built like production software: no lost sets, resilient local storage and an end-to-end suite that runs in CI.",
+    highlights: [
+      "Offline-first logging with a durable write queue, so no set is ever lost",
+      "Installable PWA in English and Polish",
+      "32 isolated end-to-end tests, a CI audit and automated repo health checks",
+      "A rehearsed backup-and-restore drill for user data",
+    ],
+    stack: ["React", "Vite", "Supabase", "IndexedDB", "PWA", "Cloudflare Pages"],
+    status: "Live",
+    visual: "fitness",
+    codeUrl: "https://github.com/Fewakes/Gryf",
+  },
+  {
+    id: "finance",
+    index: "03",
+    title: "Finance Tracker",
+    category: "Personal finance · Banking analytics",
+    // TODO(Jacob): add highlights + stack once you share the details or code.
+    summary:
+      "A banking and personal-finance tracking application. Accounts, transactions and spending in one place, with the analytics to see where the money actually goes.",
+    highlights: [],
+    stack: [],
+    status: "Case study in progress",
+    visual: "finance",
+  },
+];
+
+export const earlierProjects = [
   {
     title: "Rootly",
     description:
-      "A modern contact management tool enabling professionals to organize, filter, and track relationships. Features tagging, grouping, and an integrated activity log for a seamless, scalable workflow.",
-    tags: [
-      "React",
-      "shadcn",
-
-      "tailwind",
-      "typescript",
-      "zod",
-      "recharts",
-      "hook form",
-      "sonner",
-      "framer-motion",
-      "date-fns",
-      "AUTH",
-      "supabase",
-    ],
+      "Contact-relationship manager for professionals: tagging, grouping, filtering and an activity log for every relationship.",
+    tags: ["React", "TypeScript", "Supabase", "shadcn/ui", "Zod", "Recharts"],
     imageUrl: "/thumbnails/Rootly.png",
-
-    projectUrl: null, //"https://thewildoasis-cms.netlify.app",
-    url: "1118468552",
+    videoId: "1118468552",
   },
   {
-    title: "The Wild Oasis - CMR",
+    title: "The Wild Oasis · Staff",
     description:
-      "An internal management system for staff to oversee bookings, cabins, and users. Includes dashboards, check-ins, payment verification, and activity tracking, ensuring smooth operations and guest satisfaction.",
-    tags: [
-      "Next.js",
-      "Auth.js",
-      "Server Actions",
-      "SSG",
-      "Moder Hooks",
-      "Supabase",
-    ],
+      "Internal hotel-management system: bookings, cabins, check-ins, payment verification and an operations dashboard.",
+    tags: ["Next.js", "Auth.js", "Server Actions", "Supabase"],
     imageUrl: "/thumbnails/TheWildOasis_CMR.png",
-    projectUrl: null, //"https://fast-react-pizza-fewakes.netlify.app/",
-    url: "1118471674",
+    videoId: "1118471674",
   },
   {
-    title: "The Wild Oasis - Booking ",
+    title: "The Wild Oasis · Guests",
     description:
-      "A guest-facing booking platform showcasing cabins, prices, and real-time availability. Customers can easily browse options, book stays, leave personalized notes, and manage their reservations, all through a smooth, intuitive, and fully mobile-friendly experience.",
+      "Guest-facing booking site: real-time availability, reservations, personal notes and self-service management.",
     tags: ["React", "React Query", "Redux", "Styled Components", "Supabase"],
     imageUrl: "/thumbnails/TheWildOasis_Guest.png",
-    projectUrl: null,
-    url: "1118471664",
+    videoId: "1118471664",
   },
-] as const;
+];
 
-export const skillsData = [
-  "HTML",
-  "CSS",
-  "SASS",
-  "Tailwind",
-  "Styled Components",
-  "Material-ui",
-  "JavaScript",
-  "TypeScript",
-  "React.js",
-  "React Query",
-  "React Router",
-  "Redux",
-  "Redux Toolkit",
-  "Next.js",
-  "Node.js",
-  "Supabase",
-  "Framer Motion",
-  "Git",
-  "SQL",
-  "PowerBI",
-  "Prisma",
-  "Zustand",
-] as const;
+// ── Experience ───────────────────────────────────────────────────────────────
+
+export type ExperienceRole = {
+  title: string;
+  period?: string;
+  note?: string;
+  points: string[];
+};
+
+export type ExperienceItem = {
+  org: string;
+  orgNote?: string;
+  location: string;
+  period: string;
+  kind: "work" | "education";
+  type: string;
+  current?: boolean;
+  roles: ExperienceRole[];
+  tags?: string[];
+};
+
+export const experience: ExperienceItem[] = [
+  {
+    org: "LTM",
+    orgNote: "formerly LTIMindtree",
+    location: "Kraków, Poland",
+    period: "Aug 2026 — Present",
+    kind: "work",
+    type: "Full-time",
+    current: true,
+    roles: [
+      {
+        title: "Support Engineer, Microsoft Data Platform",
+        points: [
+          "Dedicated to Microsoft Fabric, Power BI, Power BI Report Server, SSRS, SSAS and Azure Analysis Services, plus Fabric data integration.",
+          "Root-cause analysis of semantic-model performance, DAX, data modelling, refresh, connectivity and pipeline failures at enterprise scale.",
+          "Reproduce complex customer scenarios in lab environments. Escalate product-level issues with clean, evidence-based repros.",
+        ],
+      },
+    ],
+    tags: ["Fabric", "Power BI", "SSAS", "AAS", "SSRS", "PBIRS", "Data Factory"],
+  },
+  {
+    org: "GEMS American Academy Qatar",
+    location: "Doha, Qatar",
+    period: "Jul 2024 — Dec 2025",
+    kind: "work",
+    type: "Full-time",
+    roles: [
+      {
+        title: "Statistics & Data Analysis Lecturer",
+        points: [
+          "Taught statistics and data analysis in the American curriculum: regression, analysis of variance and hypothesis testing.",
+          "Prepared students for midterm exams and turned complex analysis into practical skills with Excel, Python and R.",
+        ],
+      },
+    ],
+    tags: ["Statistics", "Python", "R", "Excel"],
+  },
+  {
+    org: "Pretty Estimate Ltd",
+    location: "London, UK · Remote",
+    period: "Jan 2023 — Dec 2025",
+    kind: "work",
+    type: "Freelance",
+    roles: [
+      {
+        title: "Software Developer (React · Next.js), Freelance",
+        points: [
+          "Built and maintained web applications for a B2B start-up in automated quotations.",
+          "Shipped scalable front-ends with React, Next.js, Redux and Tailwind, and used product data to drive improvements.",
+        ],
+      },
+    ],
+    tags: ["React", "Next.js", "Redux", "Tailwind"],
+  },
+  {
+    org: "pladis Global",
+    location: "Ashby-de-la-Zouch, UK",
+    period: "May 2022 — Jul 2024",
+    kind: "work",
+    type: "Full-time · promoted",
+    roles: [
+      {
+        title: "Logistical Data Analyst",
+        period: "Jan 2024 — Jul 2024",
+        note: "Promoted · Remote",
+        points: [
+          "Turned raw operational data into Power BI reporting for a nationwide logistics operation.",
+          "Recommendations that improved delivery times, cut empty miles and raised trailer utilisation at no extra cost.",
+          "Designed and maintained the SQL database behind the reporting.",
+        ],
+      },
+      {
+        title: "Transport & Fleet Coordinator",
+        period: "May 2022 — Jan 2024",
+        points: [
+          "Coordinated a 150-driver fleet as the primary contact for drivers and customers.",
+          "Used data to optimise nationwide transport: efficiency, customer satisfaction and fleet utilisation.",
+        ],
+      },
+    ],
+    tags: ["Power BI", "SQL", "Excel", "KPIs"],
+  },
+  {
+    org: "Manheim UK",
+    location: "Bruntingthorpe, UK",
+    period: "Jan 2021 — Jun 2022",
+    kind: "work",
+    type: "Full-time",
+    roles: [
+      {
+        title: "Fleet & Process Manager, Jaguar Land Rover",
+        points: [
+          "Managed Jaguar Land Rover's demonstration and event fleet for high-profile events such as Wimbledon and major race meetings.",
+          "Designed the vehicle-preparation process, led a rapid-turnaround team and analysed vehicle- and key-tracking data.",
+        ],
+      },
+    ],
+    tags: ["Operations", "Process design", "Leadership"],
+  },
+  {
+    org: "Manchester Metropolitan University",
+    location: "Manchester, UK",
+    period: "2015 — 2019",
+    kind: "education",
+    type: "Education",
+    roles: [
+      {
+        title: "Master's degree, Data Analysis",
+        period: "2019",
+        points: [],
+      },
+      {
+        title: "BA (Hons) International Business Management",
+        period: "2015 — 2018",
+        points: [],
+      },
+    ],
+  },
+];
+
+// Add Microsoft certifications here when you have them (e.g. PL-300, DP-600, DP-700).
+// The section appears automatically once this list is not empty.
+export const certifications: { name: string; issuer: string; year?: string; url?: string }[] = [];
+
+// ── Contact & legal ──────────────────────────────────────────────────────────
+
+export const contactIntro =
+  "Open to conversations about data platforms, Fabric and Power BI, analytics engineering, or a product that needs both the data and the code.";
+
+export const legal = {
+  trademarks:
+    "Microsoft, Microsoft Fabric, Power BI, SQL Server and Azure are trademarks of the Microsoft group of companies. Other names may be trademarks of their respective owners.",
+  personal:
+    "This is a personal site. Views are my own and do not represent my employer or its clients.",
+};

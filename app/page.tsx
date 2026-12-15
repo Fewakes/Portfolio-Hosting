@@ -1,20 +1,21 @@
 import About from "@/components/about";
 import Contact from "@/components/contact";
 import Experience from "@/components/experience";
-import Intro from "@/components/intro";
+import Expertise from "@/components/expertise";
+import Hero from "@/components/hero";
+import TechMarquee from "@/components/marquee";
 import Projects from "@/components/projects";
-import SectionDivider from "@/components/section-divider";
-import Skills from "@/components/skills";
+import Toolkit from "@/components/toolkit";
 
 export default function Home() {
   return (
-    <main className="flex flex-col items-center px-4">
-      <Intro />
-      <SectionDivider />
+    <main className="relative">
+      <Hero />
+      <TechMarquee />
       <About />
+      <Expertise />
+      <Toolkit />
       <Projects />
-
-      <Skills />
       <Experience />
       <Contact />
     </main>

@@ -1,12 +1,17 @@
+import { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import { useActiveSectionContext } from "@/context/active-section-context";
-import { useEffect } from "react";
-import { useInView } from "react-intersection-observer";
 import type { SectionName } from "./types";
 
-export function useSectionInView(sectionName: SectionName, threshold = 0.75) {
-  const { ref, inView } = useInView({
-    threshold,
-  });
+/**
+ * Marks a section as "active" in the header while it crosses the middle of
+ * the viewport. Works for sections of any height.
+ */
+export function useSectionInView<T extends HTMLElement = HTMLElement>(
+  sectionName: SectionName
+) {
+  const ref = useRef<T>(null);
+  const inView = useInView(ref, { margin: "-45% 0px -50% 0px" });
   const { setActiveSection, timeOfLastClick } = useActiveSectionContext();
 
   useEffect(() => {
@@ -15,7 +20,23 @@ export function useSectionInView(sectionName: SectionName, threshold = 0.75) {
     }
   }, [inView, setActiveSection, timeOfLastClick, sectionName]);
 
-  return {
-    ref,
-  };
+  return { ref };
 }
+
+/** True when the visitor asked the OS for less motion. */
+export function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return reduced;
+}
+
+/** Shared easing: a soft, confident ease-out. */
+export const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

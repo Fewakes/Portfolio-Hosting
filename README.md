@@ -1,34 +1,67 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Jacob Slojkowski · Portfolio
 
-## Getting Started
+Personal site for **Jacob Slojkowski, Data Platform Engineer** (Microsoft Fabric · Power BI · SQL Server BI).
 
-First, run the development server:
+Built with **Next.js (App Router)**, **Tailwind CSS**, **Framer Motion** and a hand-written Canvas animation.
+Contact form email goes through **Resend**.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build (also type-checks)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The contact form needs one environment variable (in Vercel: *Project → Settings → Environment Variables*):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+RESEND_API_KEY=...
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Edit the content
 
-## Learn More
+Almost everything you'd want to change is in **`lib/data.ts`**:
 
-To learn more about Next.js, take a look at the following resources:
+| What | Where in `lib/data.ts` |
+| --- | --- |
+| Name, email, links, CV path, photo, domain | `site` |
+| Rotating words in the hero, hero stats | `heroFocus`, `heroStats` |
+| Technology marquee | `marqueeRows` |
+| About statement and the three "lenses" | `aboutStatement`, `lenses` |
+| Current role, products covered, troubleshooting areas | `currentRole`, `platformProducts`, `troubleshootAreas`, `coverage` |
+| Skills grid | `toolkit` |
+| Featured projects and earlier builds | `featuredProjects`, `earlierProjects` |
+| Timeline | `experience` |
+| Certifications (the section appears once the list isn't empty) | `certifications` |
+| Footer trademark and disclaimer text | `legal` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The code samples in the "languages" console are in `lib/snippets.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+### Real project screenshots
 
-## Deploy on Vercel
+The featured projects show illustrations drawn in code. To show a real screenshot instead,
+put the image in `public/projects/` and set `image` on the project, for example:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```ts
+image: "/projects/gryf.png",
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Live and source links: set `liveUrl` / `codeUrl` on the project.
+
+### CV
+
+The **Download CV** button serves `public/MyCV.pdf`. Replace that file to update it.
+
+## Structure
+
+```
+app/            layout (fonts, SEO, JSON-LD), page, global styles, icons
+components/     one file per section (hero, about, expertise, toolkit, projects, experience, contact)
+components/ui/  small reusable effects (magnetic buttons, spotlight cards, tilt, counters, reveal)
+lib/            content (data.ts), code samples (snippets.ts), hooks
+actions/        server action that sends the contact-form email
+public/         CV, thumbnails, link-preview image (og.png)
+```
+
+Animations respect the visitor's *reduce motion* setting, and the hero animation pauses when it is off-screen.
