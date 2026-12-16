@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { motion, useInView } from "framer-motion";
 import { FiArrowUpRight } from "react-icons/fi";
 import { caseProcess, coverage, currentRole, platformProducts, troubleshootAreas } from "@/lib/data";
-import { EASE, useSectionInView } from "@/lib/hooks";
+import { EASE, useLiveWhileVisible, useSectionInView } from "@/lib/hooks";
 import SectionHeading from "./section-heading";
 import Reveal from "./ui/reveal";
 import Spotlight from "./ui/spotlight";
@@ -64,6 +64,7 @@ function CaseProcess() {
 
 export default function Expertise() {
   const { ref } = useSectionInView<HTMLElement>("Expertise");
+  const glowRef = useLiveWhileVisible<HTMLDivElement>();
 
   return (
     <section ref={ref} id="expertise" className="container-site relative py-24 sm:py-32">
@@ -81,7 +82,7 @@ export default function Expertise() {
 
       <div className="mt-16 grid gap-5 lg:grid-cols-12">
         <Reveal className="lg:col-span-5">
-          <div className="panel glow-border flex h-full flex-col overflow-hidden rounded-[1.75rem] p-7 sm:p-9">
+          <div ref={glowRef} className="panel glow-border flex h-full flex-col overflow-hidden rounded-[1.75rem] p-7 sm:p-9">
             <div
               aria-hidden
               className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,rgba(45,226,196,0.18),transparent)]"

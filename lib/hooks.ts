@@ -38,5 +38,25 @@ export function usePrefersReducedMotion() {
   return reduced;
 }
 
+/**
+ * Sets `data-live` on the element while it is on screen, so CSS can pause
+ * decorative animations (such as the spinning glow border) when it is not.
+ */
+export function useLiveWhileVisible<T extends HTMLElement = HTMLElement>() {
+  const ref = useRef<T>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver((entries) => {
+      element.toggleAttribute("data-live", entries.some((entry) => entry.isIntersecting));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return ref;
+}
+
 /** Shared easing: a soft, confident ease-out. */
 export const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

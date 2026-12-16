@@ -53,7 +53,7 @@ export default function Header() {
       />
       <div
         className={clsx(
-          "pointer-events-none absolute inset-0 -z-10 border-b transition-all duration-500",
+          "header-glass pointer-events-none absolute inset-0 -z-10 border-b transition-all duration-500",
           scrolled
             ? "border-white/[0.06] bg-ink-950/70 backdrop-blur-xl"
             : "border-transparent bg-transparent"
@@ -83,7 +83,7 @@ export default function Header() {
 
         <nav
           aria-label="Primary"
-          className="hidden rounded-full border border-white/[0.08] bg-ink-900/60 p-1 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:block"
+          className="header-pill hidden rounded-full border border-white/[0.08] bg-ink-900/60 p-1 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:block"
         >
           <ul className="flex items-center">
             {navLinks.map((link) => {

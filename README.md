@@ -38,8 +38,10 @@ Almost everything you'd want to change is in **`lib/data.ts`**:
 
 The code samples in the "languages" console are in `lib/snippets.ts`.
 The four steps of the 3D "Approach" section are `dataStory` in `lib/data.ts`; the 3D scene itself is
-`components/data-story-scene.ts` (Three.js is only downloaded when that section is about to appear on screen,
-and the section falls back to a plain background if WebGL isn't available).
+`components/data-story-scene.ts`. Three.js is downloaded once the page has loaded and the browser is idle
+(or straight away if a visitor heads for that section), and the scene is prepared in small idle-time steps.
+It follows the scroll with a spring, lowers its resolution and then its particle count if frames run long,
+and falls back to a plain background where WebGL isn't available or would only run in software.
 
 ### Real project screenshots
 

@@ -12,6 +12,21 @@ declare module "three" {
     setScalar(scalar: number): this;
   }
 
+  export class Vector2 {
+    constructor(x?: number, y?: number);
+    x: number;
+    y: number;
+    set(x: number, y: number): this;
+  }
+
+  export class Vector3 {
+    constructor(x?: number, y?: number, z?: number);
+    x: number;
+    y: number;
+    z: number;
+    set(x: number, y: number, z: number): this;
+  }
+
   export interface EulerLike {
     x: number;
     y: number;
@@ -23,6 +38,7 @@ declare module "three" {
     rotation: EulerLike;
     scale: Vector3Like;
     frustumCulled: boolean;
+    renderOrder: number;
     add(...objects: Object3D[]): this;
   }
 
@@ -44,6 +60,7 @@ declare module "three" {
 
   export class BufferGeometry {
     setAttribute(name: string, attribute: BufferAttribute): this;
+    setDrawRange(start: number, count: number): void;
     dispose(): void;
   }
 
@@ -56,6 +73,7 @@ declare module "three" {
     vertexShader?: string;
     fragmentShader?: string;
     transparent?: boolean;
+    depthTest?: boolean;
     depthWrite?: boolean;
     blending?: number;
   }
@@ -70,10 +88,17 @@ declare module "three" {
     constructor(geometry?: BufferGeometry, material?: ShaderMaterial);
   }
 
+  export class Mesh extends Object3D {
+    constructor(geometry?: BufferGeometry, material?: ShaderMaterial);
+  }
+
   export interface WebGLRendererParameters {
     canvas?: HTMLCanvasElement;
     antialias?: boolean;
     alpha?: boolean;
+    depth?: boolean;
+    stencil?: boolean;
+    failIfMajorPerformanceCaveat?: boolean;
     powerPreference?: "high-performance" | "low-power" | "default";
   }
 
@@ -85,6 +110,8 @@ declare module "three" {
     getPixelRatio(): number;
     setSize(width: number, height: number, updateStyle?: boolean): void;
     render(scene: Object3D, camera: PerspectiveCamera): void;
+    compileAsync(scene: Object3D, camera: PerspectiveCamera): Promise<Object3D>;
+    forceContextLoss(): void;
     dispose(): void;
   }
 }

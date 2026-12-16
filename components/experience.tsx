@@ -5,14 +5,16 @@ import clsx from "clsx";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { FiBookOpen, FiBriefcase } from "react-icons/fi";
 import { experience, type ExperienceItem } from "@/lib/data";
-import { EASE, useSectionInView } from "@/lib/hooks";
+import { EASE, useLiveWhileVisible, useSectionInView } from "@/lib/hooks";
 import SectionHeading from "./section-heading";
 
 function TimelineCard({ item }: { item: ExperienceItem }) {
   const Icon = item.kind === "education" ? FiBookOpen : FiBriefcase;
+  const glowRef = useLiveWhileVisible<HTMLDivElement>();
 
   return (
     <div
+      ref={item.current ? glowRef : undefined}
       className={clsx(
         "panel relative overflow-hidden p-6 sm:p-8",
         item.current && "glow-border rounded-[1.75rem]"

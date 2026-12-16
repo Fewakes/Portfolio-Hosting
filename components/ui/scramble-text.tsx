@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=<>/";
 
@@ -15,9 +16,13 @@ export default function ScrambleText({
   const [display, setDisplay] = useState<string>(words[0]);
   const current = useRef<string>(words[0]);
   const index = useRef(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref);
 
   useEffect(() => {
-    if (words.length < 2) return;
+    // Pauses while off screen; picks up from a clean word when it comes back.
+    if (words.length < 2 || !inView) return;
+    setDisplay(current.current);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,11 +73,13 @@ export default function ScrambleText({
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [words, interval]);
+  }, [words, interval, inView]);
 
   return (
     <>
-      <span aria-hidden>{display}</span>
+      <span ref={ref} aria-hidden>
+        {display}
+      </span>
       <span className="sr-only">{words.join(", ")}</span>
     </>
   );

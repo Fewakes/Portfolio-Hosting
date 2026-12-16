@@ -2,86 +2,167 @@
 
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { dataStory } from "@/lib/data";
-import { EASE } from "@/lib/hooks";
 import { morphFromProgress } from "@/lib/story";
+
+type SceneState = "waiting" | "ready" | "failed";
 
 /**
  * Scroll story: a sticky Three.js scene where data points reorganise from a raw
  * cloud into lakehouse layers, a star schema and finally a bar chart.
- * Three.js is only downloaded when the section is about to come into view.
+ * Three.js is fetched once the page has loaded and the browser is idle, or as
+ * soon as the visitor heads for this section, so it never competes with the
+ * first paint or with a scroll in progress.
  */
 export default function DataStory() {
   const sectionRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const detailRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [stage, setStage] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [scene, setScene] = useState<SceneState>("waiting");
+  const [detailHeights, setDetailHeights] = useState<number[] | null>(null);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
 
+  // The current step, and a flag the header reads to drop its blur while this section fills the screen.
   useEffect(() => {
-    const update = (value: number) => setStage(Math.round(morphFromProgress(value)));
-    update(scrollYProgress.get());
-    return scrollYProgress.on("change", update);
-  }, [scrollYProgress]);
-
-  useEffect(() => {
-    const container = canvasRef.current;
-    if (!container) return;
-    let disposed = false;
-    let cleanup: (() => void) | undefined;
-
-    const load = async () => {
-      try {
-        const { createDataStoryScene } = await import("./data-story-scene");
-        if (disposed) return;
-        cleanup = createDataStoryScene(container, {
-          getProgress: () => scrollYProgress.get(),
-          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        });
-      } catch {
-        container.replaceChildren();
-        if (!disposed) setFailed(true);
+    const root = document.documentElement;
+    let pinned = false;
+    const update = (value: number) => {
+      setStage(Math.round(morphFromProgress(value)));
+      const next = value > 0 && value < 1;
+      if (next !== pinned) {
+        pinned = next;
+        root.toggleAttribute("data-immersive", next);
       }
     };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          void load();
-        }
-      },
-      { rootMargin: "900px 0px" }
-    );
-    observer.observe(container);
-
+    update(scrollYProgress.get());
+    const unsubscribe = scrollYProgress.on("change", update);
     return () => {
-      disposed = true;
-      observer.disconnect();
-      if (cleanup) cleanup();
+      unsubscribe();
+      root.removeAttribute("data-immersive");
     };
   }, [scrollYProgress]);
+
+  // Step details are positioned absolutely. Measuring them lets later steps slide down by
+  // transform alone, so changing step never triggers layout in the middle of a scroll.
+  useEffect(() => {
+    const nodes = detailRefs.current;
+    const measure = () => {
+      const next = nodes.map((node) => (node ? node.offsetHeight : 0));
+      setDetailHeights((prev) =>
+        prev && prev.length === next.length && prev.every((height, i) => height === next[i]) ? prev : next
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    nodes.forEach((node) => {
+      if (node) observer.observe(node);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const panel = panelRef.current;
+    const container = canvasRef.current;
+    if (!section || !panel || !container) return;
+    const controller = new AbortController();
+    let cleanup: (() => void) | undefined;
+    let started = false;
+    let timer = 0;
+    let idleId = 0;
+
+    const getProgress = () => {
+      const rect = section.getBoundingClientRect();
+      const range = rect.height - panel.offsetHeight;
+      return range > 0 ? -rect.top / range : 0;
+    };
+
+    // Load straight away if the visitor heads for this section...
+    const near = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) start();
+    });
+
+    const start = () => {
+      if (started) return;
+      started = true;
+      near.disconnect();
+      import("./data-story-scene")
+        .then(({ createDataStoryScene }) =>
+          createDataStoryScene(container, {
+            getProgress,
+            reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            signal: controller.signal,
+          })
+        )
+        .then((dispose) => {
+          if (controller.signal.aborted) {
+            dispose();
+          } else {
+            cleanup = dispose;
+            setScene("ready");
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setScene("failed");
+        });
+    };
+
+    near.observe(section);
+
+    // ...otherwise once the page has loaded and the browser has a quiet moment.
+    const whenIdle = () => {
+      timer = window.setTimeout(() => {
+        if (typeof window.requestIdleCallback === "function") idleId = window.requestIdleCallback(start, { timeout: 2500 });
+        else start();
+      }, 1200);
+    };
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+
+    return () => {
+      controller.abort();
+      near.disconnect();
+      window.removeEventListener("load", whenIdle);
+      window.clearTimeout(timer);
+      if (idleId && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      if (cleanup) cleanup();
+    };
+  }, []);
+
+  const shift = detailHeights ? detailHeights[stage] : 0;
+  const reserve = detailHeights ? Math.max(...detailHeights) : 0;
 
   return (
     <section ref={sectionRef} id="approach" aria-labelledby="approach-title" className="relative h-[280vh] lg:h-[320vh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <div ref={canvasRef} aria-hidden className="absolute inset-0" />
-        {failed ? (
+      <div ref={panelRef} className="sticky top-0 h-[100svh] overflow-hidden">
+        <div
+          ref={canvasRef}
+          aria-hidden
+          className={clsx("absolute inset-0 transition-opacity duration-700", scene === "ready" ? "opacity-100" : "opacity-0")}
+        />
+        {scene === "failed" ? (
           <div
             aria-hidden
             className="absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_55%,rgba(45,226,196,0.14),transparent)]"
           />
         ) : null}
 
-        {/* Keeps the text readable over the particles, and blends into the sections around it. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/90 via-ink-950/20 to-transparent lg:bg-gradient-to-r lg:from-ink-950/80 lg:via-ink-950/10 lg:to-transparent"
-        />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink-950 to-transparent" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink-950 to-transparent" />
+        {/* Until the scene is running (or if it can't run) these keep the text readable and blend
+            the section into the page. Once it runs, the scene paints the same shading itself. */}
+        {scene !== "ready" ? (
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/90 via-ink-950/20 to-transparent lg:bg-gradient-to-r lg:from-ink-950/80 lg:via-ink-950/10 lg:to-transparent"
+            />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink-950 to-transparent" />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink-950 to-transparent" />
+          </>
+        ) : null}
 
         <div className="container-site relative flex h-full flex-col justify-start pt-24 sm:pt-28 lg:justify-center lg:pt-0">
           <div className="max-w-[27rem]">
@@ -98,7 +179,7 @@ export default function DataStory() {
               <span className="font-serif font-normal italic tracking-[-0.02em] text-gradient">decisions.</span>
             </h2>
 
-            <ol className="relative mt-8 flex flex-col gap-1 pl-6 sm:mt-10">
+            <ol className="relative mt-8 flex flex-col gap-1 pl-6 sm:mt-10" style={{ paddingBottom: reserve }}>
               <span aria-hidden className="absolute bottom-1 left-0 top-1 w-px bg-white/10" />
               <motion.span
                 aria-hidden
@@ -108,11 +189,16 @@ export default function DataStory() {
               {dataStory.map((item, i) => {
                 const active = i === stage;
                 return (
-                  <li key={item.step} className="relative py-1.5" aria-current={active ? "step" : undefined}>
+                  <li
+                    key={item.step}
+                    className="story-step relative py-1.5"
+                    style={{ transform: `translate3d(0, ${i > stage ? shift : 0}px, 0)` }}
+                    aria-current={active ? "step" : undefined}
+                  >
                     <span
                       aria-hidden
                       className={clsx(
-                        "absolute -left-[1.84rem] top-[0.9rem] h-2 w-2 rounded-full transition-all duration-500",
+                        "absolute -left-[1.84rem] top-[0.9rem] h-2 w-2 rounded-full transition-[background-color,box-shadow] duration-500",
                         active
                           ? "bg-brand-teal shadow-[0_0_12px_rgba(45,226,196,0.9)]"
                           : i < stage
@@ -133,27 +219,25 @@ export default function DataStory() {
                         {item.title}
                       </h3>
                     </div>
-                    <AnimatePresence initial={false}>
-                      {active ? (
-                        <motion.div
-                          key="detail"
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.45, ease: EASE }}
-                          className="overflow-hidden pl-[1.9rem]"
-                        >
-                          <p className="pt-2 text-[0.95rem] leading-relaxed text-ink-300">{item.body}</p>
-                          <ul className="flex flex-wrap gap-1.5 pb-2 pt-3">
-                            {item.tags.map((tag) => (
-                              <li key={tag} className="chip">
-                                {tag}
-                              </li>
-                            ))}
-                          </ul>
-                        </motion.div>
-                      ) : null}
-                    </AnimatePresence>
+                    <div
+                      ref={(node) => {
+                        detailRefs.current[i] = node;
+                      }}
+                      aria-hidden
+                      className={clsx(
+                        "story-detail absolute inset-x-0 top-[calc(100%-0.375rem)] pl-[1.9rem]",
+                        active && "is-active"
+                      )}
+                    >
+                      <p className="pt-2 text-[0.95rem] leading-relaxed text-ink-300">{item.body}</p>
+                      <ul className="flex flex-wrap gap-1.5 pb-2 pt-3">
+                        {item.tags.map((tag) => (
+                          <li key={tag} className="chip">
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </li>
                 );
               })}

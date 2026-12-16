@@ -5,12 +5,22 @@ import { morphFromProgress } from "@/lib/story";
    "How raw data becomes decisions": one Three.js point cloud that morphs
    through four shapes as the visitor scrolls:
      0 raw cloud → 1 bronze/silver/gold tables → 2 star schema → 3 bar chart.
-   Every particle has a position and colour for each shape; the vertex shader
-   blends between them. Loaded lazily, so Three.js never blocks first paint.
+   Every particle has a position and colour for each shape and the vertex
+   shader blends between them, so the CPU only sets a few uniforms a frame.
+
+   Built to stay smooth while scrolling:
+   - The canvas is opaque and paints its own background, text shading and
+     edge fades, so the browser composites one solid layer here instead of a
+     transparent canvas with gradient layers stacked on top of it.
+   - Scroll position is followed by a critically damped spring, so mouse-wheel
+     steps turn into one continuous movement.
+   - Set-up runs in idle time, a slice at a time, and shaders compile
+     asynchronously, so loading never freezes the page mid-scroll.
+   - If frames run long, resolution and then particle count step down.
    ────────────────────────────────────────────────────────────────────────── */
 
 type Vec3 = [number, number, number];
-type Sample = { p: Vec3; c: Vec3; b: number };
+type Sample = { p: Vec3; c: Vec3; b: number; flow?: boolean };
 type Rand = () => number;
 type Prim = { weight: number; sample: (rand: Rand) => Sample };
 
@@ -53,10 +63,14 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
+function clamp01(x: number) {
+  return Math.min(1, Math.max(0, x));
+}
 
 /* ── Shape builders ───────────────────────────────────────────────────── */
 
-const line = (a: Vec3, b: Vec3, c: Vec3, bright: number, jitter = 0): Prim["sample"] => (rand) => {
+/** Points along a segment. `flow` marks a path that data visibly travels along. */
+const line = (a: Vec3, b: Vec3, c: Vec3, bright: number, jitter = 0, flow = false): Prim["sample"] => (rand) => {
   const t = rand();
   return {
     p: [
@@ -66,6 +80,7 @@ const line = (a: Vec3, b: Vec3, c: Vec3, bright: number, jitter = 0): Prim["samp
     ],
     c,
     b: bright,
+    flow,
   };
 };
 
@@ -173,7 +188,7 @@ function lakehouseLayers(): Prim[] {
   for (let i = 0; i < 6; i++) {
     const x = lerp(-3.2, 3.2, rand());
     const z = lerp(-1.8, 1.8, rand());
-    prims.push({ weight: 0.012, sample: line([x, -2.6, z], [x, 2.6, z], C.teal, 0.6, 0.02) });
+    prims.push({ weight: 0.012, sample: line([x, -2.6, z], [x, 2.6, z], C.teal, 0.6, 0.02, true) });
   }
   return prims;
 }
@@ -247,7 +262,7 @@ function starSchema(): Prim[] {
     prims.push(...tableCard(cx, cz, 2.1, 2.3, dim.header, mixColor(C.silver, dim.header, 0.25), 5, 0.1));
     const start: Vec3 = [Math.cos(a) * 1.95, 0, Math.sin(a) * 2.05];
     const end: Vec3 = [Math.cos(a) * (R - 1.35), 0, Math.sin(a) * (R - 1.35)];
-    prims.push({ weight: 0.04, sample: line(start, end, mixColor(C.slate, dim.header, 0.35), 0.5) });
+    prims.push({ weight: 0.04, sample: line(start, end, mixColor(C.slate, dim.header, 0.35), 0.5, 0, true) });
   });
   return prims;
 }
@@ -319,7 +334,7 @@ function barChart(): Prim[] {
   }
   // Trend line over the middle row
   for (let i = 0; i < tops.length - 1; i++) {
-    prims.push({ weight: 0.012, sample: line(tops[i], tops[i + 1], C.amber, 1) });
+    prims.push({ weight: 0.012, sample: line(tops[i], tops[i + 1], C.amber, 1, 0, true) });
   }
   return prims;
 }
@@ -346,12 +361,31 @@ function build(prims: Prim[], count: number, seed: number): Sample[] {
 
 /* ── Shaders ──────────────────────────────────────────────────────────── */
 
-const vertexShader = /* glsl */ `
+/* Shading laid over the scene (0–1): darker behind the copy so it stays
+   readable, and fading to the page colour at the top and bottom edges. */
+const veilGlsl = /* glsl */ `
+  uniform vec2 uViewport;
+  uniform float uWide;
+
+  float veil(vec2 px) {
+    vec2 uv = clamp(px / uViewport, 0.0, 1.0);
+    float side = uv.x < 0.5 ? mix(0.8, 0.1, uv.x * 2.0) : mix(0.1, 0.0, uv.x * 2.0 - 1.0);
+    float top = uv.y < 0.5 ? mix(0.9, 0.2, uv.y * 2.0) : mix(0.2, 0.0, uv.y * 2.0 - 1.0);
+    float shade = mix(top, side, uWide);
+    float edge = max(clamp(1.0 - px.y / 112.0, 0.0, 1.0), clamp(1.0 - (uViewport.y - px.y) / 112.0, 0.0, 1.0));
+    return 1.0 - (1.0 - shade) * (1.0 - edge);
+  }
+`;
+
+const pointsVertex = /* glsl */ `
   uniform float uTime;
   uniform float uMorph;
   uniform float uPixelRatio;
   uniform float uSize;
   uniform float uMotion;
+  uniform float uEnergy;
+  uniform vec2 uPointer;
+  uniform float uPointerOn;
   attribute vec3 aTable;
   attribute vec3 aStar;
   attribute vec3 aBars;
@@ -359,34 +393,66 @@ const vertexShader = /* glsl */ `
   attribute vec3 aColTable;
   attribute vec3 aColStar;
   attribute vec3 aColBars;
-  attribute vec4 aBright;
+  attribute vec4 aBright; // brightness in each shape; negative marks a path that data travels along
   attribute vec4 aRand;
   varying vec3 vColor;
   varying float vAlpha;
 
-  float stageT(float m, float k, float delay) {
-    float t = clamp((m - k - delay * 0.45) / 0.55, 0.0, 1.0);
+  ${veilGlsl}
+
+  float ease(float t) {
     return t * t * (3.0 - 2.0 * t);
   }
 
+  // Progress of one hop between shapes. Particles set off in a wave (order 0 first, 1 last).
+  float hop(float k, float order) {
+    return ease(clamp((uMorph - k - order * 0.42) / 0.58, 0.0, 1.0));
+  }
+
+  // Bright packets travelling along a path.
+  float packets(float phase) {
+    float wave = pow(0.5 + 0.5 * sin(phase), 6.0);
+    return mix(1.0, 0.35 + 1.4 * wave, uMotion);
+  }
+
+  vec3 turnY(vec3 p, float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+  }
+
   void main() {
-    float t1 = stageT(uMorph, 0.0, aRand.x);
-    float t2 = stageT(uMorph, 1.0, aRand.x);
-    float t3 = stageT(uMorph, 2.0, aRand.x);
+    // Layers build bottom-up, the star schema from the fact table outwards, the chart left to right.
+    float jitter = aRand.x * 0.3;
+    float t1 = hop(0.0, clamp((aTable.y + 2.8) / 5.6, 0.0, 1.0) * 0.7 + jitter);
+    float t2 = hop(1.0, clamp(length(aStar.xz) / 6.2, 0.0, 1.0) * 0.7 + jitter);
+    float t3 = hop(2.0, clamp((aBars.x + 4.8) / 9.6, 0.0, 1.0) * 0.7 + jitter);
 
-    vec3 p = mix(mix(mix(position, aTable, t1), aStar, t2), aBars, t3);
+    // Once a shape has formed, data keeps moving through it.
+    float bTable = abs(aBright.y);
+    if (aBright.y < 0.0) bTable *= packets(aTable.y * 2.2 - uTime * 2.6);
+    float bStar = abs(aBright.z);
+    if (aBright.z < 0.0) bStar *= packets(length(aStar.xz) * 3.2 + uTime * 2.4);
+    float bBars = abs(aBright.w);
+    if (aBright.w < 0.0) bBars *= mix(1.0, 0.6 + 2.2 * pow(0.5 + 0.5 * sin(aBars.x * 0.9 - uTime * 1.8), 14.0), uMotion);
+
+    // Bars grow up from the floor as their particles arrive.
+    vec3 bars = vec3(aBars.x, mix(-2.3, aBars.y, smoothstep(0.45, 1.0, t3)), aBars.z);
+
+    vec3 p = mix(mix(mix(position, aTable, t1), aStar, t2), bars, t3);
     vec3 c = mix(mix(mix(aColRaw, aColTable, t1), aColStar, t2), aColBars, t3);
-    float b = mix(mix(mix(aBright.x, aBright.y, t1), aBright.z, t2), aBright.w, t3);
+    float b = mix(mix(mix(aBright.x, bTable, t1), bStar, t2), bBars, t3);
 
-    // A gentle arc and swirl while travelling between shapes.
+    // While travelling, particles swirl round the vertical axis and lift off a little.
     float travel = 4.0 * (t1 * (1.0 - t1) + t2 * (1.0 - t2) + t3 * (1.0 - t3));
+    p = turnY(p, travel * (0.35 + aRand.z * 0.55) * uMotion);
     float ph = aRand.y * 6.2831 + uTime * 0.7;
     p += vec3(sin(ph), cos(ph * 1.3), sin(ph * 0.7)) * travel * (0.12 + aRand.z * 0.3);
     p.y += travel * (aRand.w - 0.5) * 0.9;
 
-    // Raw data drifts; structured data only breathes.
+    // Raw data drifts and structured data only breathes; fast scrolling loosens it briefly.
     float chaos = 1.0 - clamp(uMorph, 0.0, 1.0);
-    float drift = (0.035 + 0.3 * chaos) * uMotion;
+    float drift = (0.035 + 0.3 * chaos + 0.12 * uEnergy) * uMotion;
     p += vec3(
       sin(uTime * 0.6 + aRand.w * 12.0),
       cos(uTime * 0.45 + aRand.y * 9.0),
@@ -395,13 +461,23 @@ const vertexShader = /* glsl */ `
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * (0.55 + aRand.z * 0.9) * uPixelRatio * (12.0 / -mv.z);
-    vColor = c;
-    vAlpha = b * (1.0 - smoothstep(6.0, 60.0, -mv.z));
+    float size = uSize * (0.55 + aRand.z * 0.9) * uPixelRatio * (12.0 / -mv.z);
+
+    // A soft light follows the pointer.
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    vec2 d = (ndc - uPointer) * vec2(uViewport.x / uViewport.y, 1.0);
+    float lit = uPointerOn * exp(-dot(d, d) * 7.0);
+    b *= 1.0 + lit * 0.9 + uEnergy * 0.25;
+    size *= 1.0 + lit * 0.3;
+
+    gl_PointSize = size;
+    vColor = mix(c, vec3(1.0), lit * 0.2);
+    vec2 px = vec2((ndc.x * 0.5 + 0.5) * uViewport.x, (0.5 - ndc.y * 0.5) * uViewport.y);
+    vAlpha = b * (1.0 - smoothstep(6.0, 60.0, -mv.z)) * (1.0 - veil(px));
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const pointsFragment = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
 
@@ -415,6 +491,39 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
+const backgroundVertex = /* glsl */ `
+  void main() {
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+const backgroundFragment = /* glsl */ `
+  uniform float uPixelRatio;
+  uniform float uEnergy;
+  uniform vec3 uStageColor;
+  uniform vec2 uStageCentre;
+  uniform float uStageRadius;
+
+  ${veilGlsl}
+
+  const vec3 BG = vec3(0.0196, 0.0235, 0.0431); // the page colour, #05060b
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  }
+
+  void main() {
+    vec2 px = vec2(gl_FragCoord.x, uViewport.y * uPixelRatio - gl_FragCoord.y) / uPixelRatio;
+    // A soft light behind the structure, tinted for each stage. Scrolling turns it up a little.
+    float s = clamp(1.0 - length(px - uStageCentre) / uStageRadius, 0.0, 1.0);
+    vec3 col = BG + uStageColor * s * s * (0.055 + 0.035 * uEnergy);
+    col = mix(col, BG, veil(px));
+    // Dithering keeps the soft gradient free of banding.
+    col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
 /* ── Scene ────────────────────────────────────────────────────────────── */
 
 const STAGE_VIEW = [
@@ -424,6 +533,9 @@ const STAGE_VIEW = [
   { rx: 0.34, ry: -0.44, scale: 0.86 },
 ];
 
+/** Colour of the light behind the structure at each stage. */
+const STAGE_LIGHT: Vec3[] = [C.cyan, C.amber, C.teal, C.cyan];
+
 function viewAt(morph: number) {
   const k = Math.min(Math.floor(morph), 2);
   const t = morph - k;
@@ -432,44 +544,95 @@ function viewAt(morph: number) {
   return { rx: lerp(a.rx, b.rx, t), ry: lerp(a.ry, b.ry, t), scale: lerp(a.scale, b.scale, t) };
 }
 
+function stageLightAt(morph: number): Vec3 {
+  const k = Math.min(Math.floor(morph), 2);
+  return mixColor(STAGE_LIGHT[k], STAGE_LIGHT[k + 1], morph - k);
+}
+
+/**
+ * Critically damped spring towards `target` (the SmoothDamp approach from
+ * Game Programming Gems 4). Stable at any frame rate and never overshoots.
+ */
+function smoothDamp(current: number, target: number, state: { v: number }, smoothTime: number, dt: number) {
+  if (dt <= 0) return current;
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (state.v + omega * change) * dt;
+  state.v = (state.v - omega * temp) * decay;
+  let next = target + (change + temp) * decay;
+  if ((target - current > 0) === (next > target)) {
+    next = target;
+    state.v = 0;
+  }
+  return next;
+}
+
+/** Resolves on the next idle period (or straight away where idle callbacks don't exist). */
+function idle() {
+  return new Promise<void>((resolve) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => resolve(), { timeout: 150 });
+    else window.setTimeout(resolve, 0);
+  });
+}
+
 export type DataStorySceneOptions = {
+  /** Scroll progress through the pinned section, 0–1. */
   getProgress: () => number;
   reducedMotion: boolean;
+  /** Aborting stops set-up part-way and releases anything already created. */
+  signal?: AbortSignal;
 };
 
-/** Mounts the scene into `container`; returns a cleanup function. Throws if WebGL is unavailable. */
-export function createDataStoryScene(container: HTMLElement, { getProgress, reducedMotion }: DataStorySceneOptions) {
+/**
+ * Builds the scene inside `container` and resolves with a cleanup function.
+ * Rejects if WebGL is unavailable or would run in software, or if aborted.
+ */
+export async function createDataStoryScene(
+  container: HTMLElement,
+  { getProgress, reducedMotion, signal }: DataStorySceneOptions
+): Promise<() => void> {
+  const checkAbort = () => {
+    if (signal && signal.aborted) throw new Error("Data story scene set-up was cancelled.");
+  };
+
   const small = container.clientWidth < 768;
   const count = small ? 5200 : 9000;
   const baseSize = small ? 5.4 : 5;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance" });
-  renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
-  renderer.domElement.style.width = "100%";
-  renderer.domElement.style.height = "100%";
-  renderer.domElement.style.display = "block";
-  container.appendChild(renderer.domElement);
+  // 1. Particle positions for each shape, one shape per idle slice.
+  const makers: Array<[() => Prim[], number]> = [
+    [rawCloud, 1],
+    [lakehouseLayers, 2],
+    [starSchema, 3],
+    [barChart, 4],
+  ];
+  const shapes: Sample[][] = [];
+  for (let s = 0; s < makers.length; s++) {
+    await idle();
+    checkAbort();
+    shapes.push(build(makers[s][0](), count, makers[s][1]));
+  }
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
-  const group = new THREE.Group();
-  scene.add(group);
-
-  const shapes = [build(rawCloud(), count, 1), build(lakehouseLayers(), count, 2), build(starSchema(), count, 3), build(barChart(), count, 4)];
+  await idle();
+  checkAbort();
   const positions = shapes.map(() => new Float32Array(count * 3));
   const colors = shapes.map(() => new Float32Array(count * 3));
   const bright = new Float32Array(count * 4);
   const random = new Float32Array(count * 4);
   const rand = seeded(99);
   for (let i = 0; i < count; i++) {
-    shapes.forEach((shape, s) => {
-      const sample = shape[i];
+    for (let s = 0; s < shapes.length; s++) {
+      const sample = shapes[s][i];
       positions[s].set(sample.p, i * 3);
       colors[s].set(sample.c, i * 3);
-      bright[i * 4 + s] = sample.b;
-    });
-    random.set([rand(), rand(), rand(), rand()], i * 4);
+      bright[i * 4 + s] = sample.flow ? -sample.b : sample.b;
+    }
+    random[i * 4] = rand();
+    random[i * 4 + 1] = rand();
+    random[i * 4 + 2] = rand();
+    random[i * 4 + 3] = rand();
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -484,30 +647,125 @@ export function createDataStoryScene(container: HTMLElement, { getProgress, redu
   geometry.setAttribute("aBright", new THREE.BufferAttribute(bright, 4));
   geometry.setAttribute("aRand", new THREE.BufferAttribute(random, 4));
 
-  const material = new THREE.ShaderMaterial({
+  // Shared by both materials, so one update reaches both.
+  const viewport = { value: new THREE.Vector2(1, 1) };
+  const wide = { value: 1 };
+  const pixelRatio = { value: 1 };
+  const time = { value: 0 };
+  const energy = { value: 0 };
+
+  const pointsMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 },
+      uViewport: viewport,
+      uWide: wide,
+      uPixelRatio: pixelRatio,
+      uTime: time,
+      uEnergy: energy,
       uMorph: { value: 0 },
-      uPixelRatio: { value: renderer.getPixelRatio() },
       uSize: { value: baseSize },
       uMotion: { value: reducedMotion ? 0 : 1 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uPointerOn: { value: 0 },
     },
-    vertexShader,
-    fragmentShader,
+    vertexShader: pointsVertex,
+    fragmentShader: pointsFragment,
     transparent: true,
+    depthTest: false,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
 
-  const points = new THREE.Points(geometry, material);
+  const backgroundGeometry = new THREE.BufferGeometry();
+  backgroundGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  const backgroundMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uViewport: viewport,
+      uWide: wide,
+      uPixelRatio: pixelRatio,
+      uEnergy: energy,
+      uStageColor: { value: new THREE.Vector3(...STAGE_LIGHT[0]) },
+      uStageCentre: { value: new THREE.Vector2(0, 0) },
+      uStageRadius: { value: 400 },
+    },
+    vertexShader: backgroundVertex,
+    fragmentShader: backgroundFragment,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+  const background = new THREE.Mesh(backgroundGeometry, backgroundMaterial);
+  background.frustumCulled = false;
+  background.renderOrder = -1;
+  scene.add(background);
+  const group = new THREE.Group();
+  scene.add(group);
+  const points = new THREE.Points(geometry, pointsMaterial);
   points.frustumCulled = false;
   group.add(points);
+
+  const disposeResources = () => {
+    geometry.dispose();
+    pointsMaterial.dispose();
+    backgroundGeometry.dispose();
+    backgroundMaterial.dispose();
+  };
+
+  // 2. Renderer. Opaque, no depth or stencil buffers, and no software fallback:
+  //    a slideshow is worse than the static background shown when this fails.
+  await idle();
+  if (signal && signal.aborted) {
+    disposeResources();
+    checkAbort();
+  }
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: false,
+      depth: false,
+      stencil: false,
+      powerPreference: "high-performance",
+      failIfMajorPerformanceCaveat: true,
+    });
+  } catch (error) {
+    disposeResources();
+    throw error;
+  }
+  renderer.setClearColor(0x05060b, 1);
+  const canvas = renderer.domElement;
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.display = "block";
+
+  const releaseRenderer = () => {
+    disposeResources();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  };
+
+  // Quality steps, tried in order while frames run long. `slowerThan` is in display frames:
+  // step down when the median frame takes that many refresh intervals.
+  const maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const levels = [
+    { ratio: maxRatio, share: 1, slowerThan: 0 },
+    { ratio: Math.min(maxRatio, 1.25), share: 1, slowerThan: 1.3 },
+    { ratio: Math.min(maxRatio, 1), share: 1, slowerThan: 1.3 },
+    { ratio: Math.min(maxRatio, 1), share: 0.65, slowerThan: 2.1 },
+  ].filter((level, i, all) => i === 0 || level.ratio !== all[i - 1].ratio || level.share !== all[i - 1].share);
+  let level = 0;
 
   const resize = () => {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     const aspect = width / height;
+    renderer.setPixelRatio(levels[level].ratio);
     renderer.setSize(width, height, false);
+    pixelRatio.value = renderer.getPixelRatio();
+    viewport.value.set(width, height);
+    wide.value = width >= 1024 ? 1 : 0;
     camera.aspect = aspect;
     const landscape = aspect >= 1.1;
     const distance = landscape ? Math.max(15, 13.5 / (0.728 * aspect)) : Math.max(15, 10.5 / (0.728 * aspect));
@@ -519,54 +777,132 @@ export function createDataStoryScene(container: HTMLElement, { getProgress, redu
     if (landscape) group.position.set(visibleW * 0.17, -0.2, 0);
     else group.position.set(0, -visibleH * 0.27, 0);
     // Keep particles the same on-screen size when the camera has to pull back (portrait screens).
-    material.uniforms.uSize.value = baseSize * Math.max(1, distance / 15) * (landscape ? 1 : 0.8);
+    pointsMaterial.uniforms.uSize.value = baseSize * Math.max(1, distance / 15) * (landscape ? 1 : 0.8);
+    backgroundMaterial.uniforms.uStageCentre.value.set(
+      width * (0.5 + group.position.x / visibleW),
+      height * (0.5 - group.position.y / visibleH)
+    );
+    backgroundMaterial.uniforms.uStageRadius.value = Math.min(width, height) * (landscape ? 0.62 : 0.5);
   };
   resize();
 
+  // 3. Compile shaders without blocking (where the browser supports it).
+  try {
+    await renderer.compileAsync(scene, camera);
+    checkAbort();
+  } catch (error) {
+    releaseRenderer();
+    throw error;
+  }
+  container.appendChild(canvas);
+
+  /* ── Per-frame state ── */
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  let clientX = -1;
+  let clientY = -1;
+  let tiltX = 0;
+  let tiltY = 0;
   let pointerX = 0;
   let pointerY = 0;
-  let targetX = 0;
-  let targetY = 0;
+  let pointerInside = 0;
   const onPointer = (event: PointerEvent) => {
-    targetX = (event.clientX / window.innerWidth) * 2 - 1;
-    targetY = (event.clientY / window.innerHeight) * 2 - 1;
+    clientX = event.clientX;
+    clientY = event.clientY;
+  };
+  const onPointerLeave = () => {
+    clientX = -1;
+    clientY = -1;
   };
   window.addEventListener("pointermove", onPointer, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onPointerLeave);
 
-  let morph = morphFromProgress(getProgress());
-  let time = 0;
+  const velocity = { v: 0 };
+  let progress = clamp01(getProgress());
   let last = performance.now();
   let frame = 0;
   let running = false;
   let visible = false;
+  let warmup = 0;
+  const frameTimes: number[] = [];
+  let refreshMs = 1000 / 60; // assume 60 Hz until faster frames show the display is quicker
 
   const render = (now: number) => {
-    // Real elapsed time (capped) keeps the morph in step with scrolling even on slow devices.
-    const elapsed = Math.min(0.25, Math.max(0, (now - last) / 1000));
-    const dt = Math.min(0.05, elapsed);
+    const ms = now - last;
     last = now;
-    if (!reducedMotion) time += dt;
-    const target = morphFromProgress(getProgress());
-    morph += (target - morph) * (reducedMotion ? 1 : 1 - Math.exp(-elapsed * 5));
-    pointerX += (targetX - pointerX) * (1 - Math.exp(-elapsed * 3));
-    pointerY += (targetY - pointerY) * (1 - Math.exp(-elapsed * 3));
+    const dt = Math.min(0.1, Math.max(0, ms / 1000));
+    if (!reducedMotion) time.value += dt;
+
+    const target = clamp01(getProgress());
+    if (reducedMotion) progress = target;
+    else progress = smoothDamp(progress, target, velocity, 0.3, dt);
+    const morph = morphFromProgress(progress);
+
+    const wantEnergy = reducedMotion ? 0 : Math.min(1, Math.abs(velocity.v) * 0.9);
+    energy.value += (wantEnergy - energy.value) * (1 - Math.exp(-dt * (wantEnergy > energy.value ? 6 : 1.6)));
+
+    const rect = container.getBoundingClientRect();
+    const inside = finePointer && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    const follow = 1 - Math.exp(-dt * 6);
+    if (inside) {
+      pointerX += ((clientX - rect.left) - pointerX) * (pointerInside > 0.01 ? follow : 1);
+      pointerY += ((clientY - rect.top) - pointerY) * (pointerInside > 0.01 ? follow : 1);
+    }
+    pointerInside += ((inside && !reducedMotion ? 1 : 0) - pointerInside) * (1 - Math.exp(-dt * 4));
+
+    const towardsX = clientX >= 0 ? (clientX / window.innerWidth) * 2 - 1 : 0;
+    const towardsY = clientY >= 0 ? (clientY / window.innerHeight) * 2 - 1 : 0;
+    tiltX += (towardsX - tiltX) * (1 - Math.exp(-dt * 3));
+    tiltY += (towardsY - tiltY) * (1 - Math.exp(-dt * 3));
+
     const view = viewAt(morph);
-    group.rotation.x = view.rx + pointerY * 0.1;
-    group.rotation.y = view.ry + pointerX * 0.16 + (reducedMotion ? 0 : Math.sin(time * 0.16) * 0.12);
+    group.rotation.x = view.rx + tiltY * 0.1;
+    group.rotation.y = view.ry + tiltX * 0.16 + (reducedMotion ? 0 : Math.sin(time.value * 0.16) * 0.12);
     group.scale.setScalar(view.scale);
-    material.uniforms.uMorph.value = morph;
-    material.uniforms.uTime.value = time;
+
+    const u = pointsMaterial.uniforms;
+    u.uMorph.value = morph;
+    u.uPointerOn.value = pointerInside;
+    u.uPointer.value.set((pointerX / Math.max(1, rect.width)) * 2 - 1, 1 - (pointerY / Math.max(1, rect.height)) * 2);
+    backgroundMaterial.uniforms.uStageColor.value.set(...stageLightAt(morph));
+
     renderer.render(scene, camera);
+    return ms;
+  };
+
+  // Steps quality down when the median frame of a window runs long for this display.
+  const watch = (ms: number) => {
+    if (warmup > 0) {
+      warmup--;
+      return;
+    }
+    if (ms > 250) return; // a pause (tab switch, debugger), not a slow frame
+    frameTimes.push(ms);
+    if (frameTimes.length < 48) return;
+    frameTimes.sort((a, b) => a - b);
+    refreshMs = Math.min(refreshMs, Math.max(4, frameTimes[4]));
+    const median = frameTimes[24];
+    frameTimes.length = 0;
+    const next = levels[level + 1];
+    if (next && median > next.slowerThan * refreshMs) {
+      level++;
+      resize();
+      geometry.setDrawRange(0, Math.round(count * levels[level].share));
+      warmup = 30;
+    }
   };
 
   const loop = (now: number) => {
-    render(now);
+    watch(render(now));
     frame = requestAnimationFrame(loop);
   };
   const start = () => {
     if (running) return;
     running = true;
+    // Pick up wherever the page is now rather than animating from a stale position.
+    progress = clamp01(getProgress());
+    velocity.v = 0;
     last = performance.now();
+    warmup = 20;
     frame = requestAnimationFrame(loop);
   };
   const stop = () => {
@@ -603,10 +939,8 @@ export function createDataStoryScene(container: HTMLElement, { getProgress, redu
     resizeObserver.disconnect();
     intersection.disconnect();
     window.removeEventListener("pointermove", onPointer);
+    document.documentElement.removeEventListener("pointerleave", onPointerLeave);
     document.removeEventListener("visibilitychange", onVisibility);
-    geometry.dispose();
-    material.dispose();
-    renderer.dispose();
-    renderer.domElement.remove();
+    releaseRenderer();
   };
 }

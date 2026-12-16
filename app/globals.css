@@ -224,75 +224,7 @@ section[id] {
   color: transparent;
 }
 
-/* ───────────────────────────── Backdrop ───────────────────────────── */
-
-.site-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.aurora-blob {
-  position: absolute;
-  border-radius: 9999px;
-  will-change: transform;
-}
-
-.aurora-blob--1 {
-  width: 56rem;
-  height: 56rem;
-  left: -22rem;
-  top: -26rem;
-  background: radial-gradient(circle at center, rgb(var(--teal) / 0.2), transparent 62%);
-  animation: drift-a 28s ease-in-out infinite alternate;
-}
-
-.aurora-blob--2 {
-  width: 50rem;
-  height: 50rem;
-  right: -20rem;
-  top: -8rem;
-  background: radial-gradient(circle at center, rgb(var(--violet) / 0.2), transparent 62%);
-  animation: drift-b 34s ease-in-out infinite alternate;
-}
-
-.aurora-blob--3 {
-  width: 44rem;
-  height: 44rem;
-  left: 35%;
-  bottom: -30rem;
-  background: radial-gradient(circle at center, rgb(var(--amber) / 0.09), transparent 62%);
-  animation: drift-c 40s ease-in-out infinite alternate;
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(14rem, 8rem, 0) scale(1.12);
-  }
-}
-
-@keyframes drift-b {
-  to {
-    transform: translate3d(-12rem, 10rem, 0) scale(0.92);
-  }
-}
-
-@keyframes drift-c {
-  to {
-    transform: translate3d(-10rem, -8rem, 0) scale(1.1);
-  }
-}
-
-.backdrop-noise {
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  /* SVG fractal-noise tile (base64) */
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxODAnIGhlaWdodD0nMTgwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nMC44NScgbnVtT2N0YXZlcz0nMycgc3RpdGNoVGlsZXM9J3N0aXRjaCcvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPScxMDAlJyBoZWlnaHQ9JzEwMCUnIGZpbHRlcj0ndXJsKCNuKScvPjwvc3ZnPg==");
-}
+/* ───────────────────────────── Hero grid ───────────────────────────── */
 
 .hero-grid {
   background-image:
@@ -301,20 +233,6 @@ section[id] {
   background-size: 72px 72px;
   -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 0%, #000 25%, transparent 75%);
   mask-image: radial-gradient(ellipse 70% 62% at 50% 0%, #000 25%, transparent 75%);
-}
-
-.cursor-glow {
-  position: fixed;
-  left: -20rem;
-  top: -20rem;
-  z-index: -1;
-  width: 40rem;
-  height: 40rem;
-  border-radius: 9999px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  background: radial-gradient(circle at center, rgb(var(--teal) / 0.075), transparent 60%);
 }
 
 /* ───────────────────────────── Effects ───────────────────────────── */
@@ -346,6 +264,12 @@ section[id] {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   animation: border-spin 7s linear infinite;
+  /* Repaints every frame, so it only runs while the element is on screen (see useLiveWhileVisible). */
+  animation-play-state: paused;
+}
+
+.glow-border[data-live]::before {
+  animation-play-state: running;
 }
 
 @keyframes border-spin {
@@ -483,6 +407,50 @@ section[id] {
   }
 }
 
+/* ───────────────────────────── Data story ───────────────────────────── */
+
+/* Changing step only moves and fades things, never re-lays them out, so it stays smooth mid-scroll. */
+.story-step {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.story-detail {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 0.5rem, 0);
+  will-change: opacity, transform;
+  transition:
+    opacity 0.25s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.25s;
+}
+
+.story-detail.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.45s ease 0.12s,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s,
+    visibility 0s;
+}
+
+/* While the 3D section fills the screen the header drops its frosted glass. Blurring a canvas
+   that redraws every frame is expensive, and the scene already fades to black under the header. */
+html[data-immersive] .header-glass {
+  border-color: transparent;
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-immersive] .header-pill {
+  background-color: rgb(9 11 19 / 0.86);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* ─────────────────────────── Code highlighting ─────────────────────────── */
 
 .tok-comment {
@@ -521,11 +489,16 @@ section[id] {
     scroll-behavior: auto;
   }
 
-  .aurora-blob,
   .marquee-track,
   .glow-border::before,
   .pulse-dot::after,
   .caret {
     animation: none !important;
+  }
+
+  .story-step,
+  .story-detail,
+  .story-detail.is-active {
+    transition: none !important;
   }
 }

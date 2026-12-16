@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
+import { useLiveWhileVisible } from "@/lib/hooks";
 
 /* ──────────────────────────────────────────────────────────────────────────
    Animated lineage diagram for the hero: data flows from sources, through
@@ -460,10 +462,13 @@ function PipelineCanvas() {
 }
 
 function LiveMetrics() {
+  const ref = useRef<HTMLDListElement>(null);
+  const inView = useInView(ref);
   const [metrics, setMetrics] = useState({ rows: 1284553, throughput: 12.4, latency: 184 });
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Only ticks while on screen, so it never adds work while the visitor scrolls elsewhere.
+    if (!inView || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
       setMetrics((prev) => ({
         rows: prev.rows + 9000 + Math.round(Math.random() * 7000),
@@ -472,7 +477,7 @@ function LiveMetrics() {
       }));
     }, 1200);
     return () => clearInterval(id);
-  }, []);
+  }, [inView]);
 
   const items = [
     { label: "rows processed", value: metrics.rows.toLocaleString("en-US") },
@@ -481,7 +486,7 @@ function LiveMetrics() {
   ];
 
   return (
-    <dl className="grid grid-cols-3 border-t border-white/[0.06]">
+    <dl ref={ref} className="grid grid-cols-3 border-t border-white/[0.06]">
       {items.map((item, i) => (
         <div
           key={item.label}
@@ -501,8 +506,10 @@ function LiveMetrics() {
 
 /** The framed "lineage view" card shown in the hero. */
 export default function PipelineCard() {
+  const glowRef = useLiveWhileVisible<HTMLDivElement>();
+
   return (
-    <div className="panel glow-border relative overflow-hidden rounded-[1.75rem] bg-ink-900/60">
+    <div ref={glowRef} className="panel glow-border relative overflow-hidden rounded-[1.75rem] bg-ink-900/60">
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-3 font-mono text-[0.72rem] text-ink-300">
           <span aria-hidden className="flex gap-1.5">
