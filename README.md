@@ -50,11 +50,22 @@ put the image in `public/projects/` and set `image` on the project, for example:
 image: "/projects/gryf.png",
 ```
 
+For phone apps you can show several screens instead: put them in `public/projects/<app>/` and list them
+in `screens` (Gryf does this). They appear as a fanned set of phones that cycles on its own; visitors can
+tap a phone or a dot to bring it forward.
+
+```ts
+screens: [
+  { src: "/projects/gryf/today.png", label: "Today" },
+  { src: "/projects/gryf/progress.png", label: "Progress" },
+],
+```
+
 Live and source links: set `liveUrl` / `codeUrl` on the project.
 
 ### CV
 
-The **Download CV** button serves `public/MyCV.pdf`. Replace that file to update it.
+The **Download CV** button serves `public/MyCV.pdf` (English CV) and the **PL** button next to it serves `public/MyCV-PL.pdf` (Polish CV). Replace a file with the same name to update it.
 
 ## Structure
 

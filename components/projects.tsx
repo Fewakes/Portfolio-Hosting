@@ -8,6 +8,7 @@ import { FiArrowUpRight, FiCheck, FiGithub, FiPlay } from "react-icons/fi";
 import { earlierProjects, featuredProjects, type FeaturedProject } from "@/lib/data";
 import { EASE, useSectionInView } from "@/lib/hooks";
 import ProjectVisual from "./project-visual";
+import ScreenShowcase from "./screen-showcase";
 import SectionHeading from "./section-heading";
 import Reveal from "./ui/reveal";
 import Tilt from "./ui/tilt";
@@ -102,10 +103,14 @@ function FeaturedCard({ project, flip }: { project: FeaturedProject; flip: boole
           </div>
         </div>
 
-        <motion.div style={{ y }} className={clsx(flip && "lg:order-1")}>
-          <Tilt>
-            <ProjectVisual kind={project.visual} image={project.image} title={project.title} />
-          </Tilt>
+        <motion.div style={{ y }} className={clsx("min-w-0", flip && "lg:order-1")}>
+          {project.screens && project.screens.length > 0 ? (
+            <ScreenShowcase screens={project.screens} title={project.title} />
+          ) : (
+            <Tilt>
+              <ProjectVisual kind={project.visual} image={project.image} title={project.title} />
+            </Tilt>
+          )}
         </motion.div>
       </div>
     </motion.article>

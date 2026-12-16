@@ -33,7 +33,7 @@ export default function Hero() {
       />
 
       <div className="container-site grid items-center gap-14 pb-20 pt-32 sm:pt-36 lg:min-h-[100svh] lg:grid-cols-12 lg:gap-10 lg:pb-24 lg:pt-28">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -54,7 +54,8 @@ export default function Hero() {
             <span className="truncate text-[0.8rem] text-ink-200">
               <span className="font-medium text-ink-50">Now</span>
               <span className="text-ink-500"> · </span>
-              {currentRole.title}, {currentRole.domain}
+              {currentRole.title}
+              <span className="hidden sm:inline">, {currentRole.domain}</span>
               <span className="hidden text-ink-400 sm:inline"> at {currentRole.company}</span>
             </span>
           </motion.div>
@@ -124,9 +125,20 @@ export default function Hero() {
               </a>
             </Magnetic>
             <Magnetic>
-              <a href={site.cvUrl} download className="btn btn-ghost group">
+              <a href={site.cvUrl} download="Jacob-Slojkowski-CV.pdf" className="btn btn-ghost group">
                 Download CV
                 <FiDownload className="transition-transform duration-300 group-hover:translate-y-0.5" />
+              </a>
+            </Magnetic>
+            <Magnetic>
+              <a
+                href={site.cvUrlPl}
+                download="Jakub-Slojkowski-CV-PL.pdf"
+                aria-label="Download CV in Polish"
+                title="CV po polsku"
+                className="btn btn-ghost btn-icon text-xs font-semibold tracking-[0.14em]"
+              >
+                PL
               </a>
             </Magnetic>
             <Magnetic>
@@ -172,7 +184,7 @@ export default function Hero() {
         </div>
 
         <motion.div
-          className="lg:col-span-5"
+          className="min-w-0 lg:col-span-5"
           initial={{ opacity: 0, y: 30, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 1.1, delay: 0.35, ease: EASE }}

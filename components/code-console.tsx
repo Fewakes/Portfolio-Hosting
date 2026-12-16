@@ -6,7 +6,11 @@ import { motion, useInView } from "framer-motion";
 import { FiCheck, FiCopy } from "react-icons/fi";
 import { highlightLine, snippets, type Token } from "@/lib/snippets";
 
-/** Editor-style window that "types" real DAX, SQL, M and PySpark. */
+/**
+ * Editor-style window that "types" real DAX, SQL, M and PySpark.
+ * Phones get a swipeable row of tabs and wrapped code; larger screens get the
+ * side-by-side list and a horizontally scrollable editor.
+ */
 export default function CodeConsole() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-15% 0px" });
@@ -71,49 +75,56 @@ export default function CodeConsole() {
 
   return (
     <div ref={ref} className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-      <div className="lg:col-span-5">
-        <h3 className="text-2xl font-semibold tracking-tight text-ink-50 sm:text-3xl">
+      <div className="min-w-0 lg:col-span-5">
+        <h3 className="text-balance text-2xl font-semibold tracking-tight text-ink-50 sm:text-3xl">
           Fluent in the languages of the platform
         </h3>
         <p className="mt-3 text-ink-300">
           The code I write and read every week, from measures and models to the pipelines that feed them.
         </p>
-        <ul className="mt-7 flex flex-col gap-1.5" role="tablist" aria-label="Code samples">
+        <ul
+          className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-7 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="Code samples"
+        >
           {snippets.map((item, i) => (
-            <li key={item.id} role="presentation">
+            <li key={item.id} role="presentation" className="shrink-0 lg:shrink">
               <button
                 type="button"
                 role="tab"
                 aria-selected={active === i}
                 onClick={() => setActive(i)}
                 className={clsx(
-                  "relative flex w-full cursor-pointer items-start gap-4 rounded-2xl px-4 py-3 text-left transition-colors",
-                  active === i ? "text-ink-50" : "text-ink-300 hover:bg-white/[0.03] hover:text-ink-100"
+                  "relative flex cursor-pointer items-start gap-4 rounded-full border px-4 py-2 text-left transition-colors lg:w-full lg:rounded-2xl lg:border-0 lg:py-3",
+                  active === i
+                    ? "border-transparent text-ink-50"
+                    : "border-white/10 text-ink-300 hover:bg-white/[0.03] hover:text-ink-100"
                 )}
               >
                 {active === i ? (
                   <motion.span
                     layoutId="console-tab"
-                    className="absolute inset-0 rounded-2xl border border-white/10 bg-white/[0.05]"
+                    className="absolute inset-0 rounded-full border border-brand-teal/30 bg-white/[0.06] lg:rounded-2xl lg:border-white/10 lg:bg-white/[0.05]"
                     transition={{ type: "spring", stiffness: 380, damping: 34 }}
                   />
                 ) : null}
                 <span
                   className={clsx(
-                    "relative mt-0.5 w-24 shrink-0 font-mono text-sm",
+                    "relative whitespace-nowrap font-mono text-[0.8rem] lg:mt-0.5 lg:w-24 lg:shrink-0 lg:text-sm",
                     active === i ? "text-brand-teal" : "text-ink-400"
                   )}
                 >
                   {item.label}
                 </span>
-                <span className="relative text-sm leading-relaxed">{item.purpose}</span>
+                <span className="relative hidden text-sm leading-relaxed lg:block">{item.purpose}</span>
               </button>
             </li>
           ))}
         </ul>
+        <p className="mt-3 text-sm leading-relaxed text-ink-300 lg:hidden">{snippet.purpose}</p>
       </div>
 
-      <div className="lg:col-span-7">
+      <div className="min-w-0 lg:col-span-7">
         <div className="panel overflow-hidden rounded-[1.5rem] bg-ink-900/80">
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.02] px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -137,13 +148,13 @@ export default function CodeConsole() {
 
           <pre
             aria-hidden
-            className="min-h-[19rem] overflow-x-auto px-0 py-5 font-mono text-[0.78rem] leading-[1.75] sm:text-[0.82rem]"
+            className="min-h-[14rem] overflow-x-auto px-0 py-4 font-mono text-[0.72rem] leading-[1.7] sm:min-h-[19rem] sm:py-5 sm:text-[0.82rem] sm:leading-[1.75]"
           >
             <code>
               {rendered.map((parts, i) => (
                 <span key={i} className="flex">
-                  <span className="w-12 shrink-0 select-none pr-4 text-right text-ink-600">{i + 1}</span>
-                  <span className="whitespace-pre pr-6">
+                  <span className="w-9 shrink-0 select-none pr-3 text-right text-ink-600 sm:w-12 sm:pr-4">{i + 1}</span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap pr-4 [overflow-wrap:anywhere] sm:flex-none sm:whitespace-pre sm:pr-6 sm:[overflow-wrap:normal]">
                     {parts.map((part, j) =>
                       part.cls ? (
                         <span key={j} className={part.cls}>

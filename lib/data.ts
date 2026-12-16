@@ -14,11 +14,13 @@ export const site = {
   email: "slojkowski33@gmail.com",
   linkedin: "https://www.linkedin.com/in/jacob-slojkowski-617411145/",
   github: "https://github.com/Fewakes",
-  // Replace public/MyCV.pdf with your current CV (same file name), or change this path.
+  // CV files in public/. MyCV.pdf is the English CV (main button), MyCV-PL.pdf the Polish one.
+  // Replace a file with the same name to update it.
   cvUrl: "/MyCV.pdf",
+  cvUrlPl: "/MyCV-PL.pdf",
   photoUrl: "https://i.ibb.co/67kg94j8/IMG-7736.jpg",
   // Used for SEO and link previews. Change it if your domain is different.
-  url: "https://jacobslojkowski.com",
+  url: "https://jacobslojkowski.org",
   employer: "LTM",
   employerNote: "formerly LTIMindtree",
   description:
@@ -155,12 +157,13 @@ export const lenses = [
   },
 ] as const;
 
-export const offTheClock = "Off the clock: Formula 1, karting and anything with an engine.";
+export const offTheClock =
+  "Off the clock: complex strategy board games (the heavier the rulebook, the better), Formula 1 and karting.";
 
 // ── Expertise: current role ──────────────────────────────────────────────────
 
 export const currentRole = {
-  title: "Support Engineer",
+  title: "Consultant / Software Engineer",
   domain: "Microsoft Data Platform",
   company: "LTM",
   companyNote: "formerly LTIMindtree",
@@ -325,7 +328,6 @@ export const toolkit = [
       "Query tuning",
       "ETL / ELT",
       "Medallion architecture",
-      "Kimball modelling",
       "PostgreSQL",
       "Python & pandas",
       "PySpark / Spark SQL",
@@ -398,6 +400,8 @@ export type FeaturedProject = {
   visual: ProjectVisualKind;
   // Optional real screenshot (e.g. "/projects/gryf.png" in /public). Replaces the illustration.
   image?: string;
+  // Optional set of real phone screenshots, shown as an interactive carousel instead of the illustration.
+  screens?: { src: string; label: string }[];
   liveUrl?: string;
   codeUrl?: string;
 };
@@ -427,29 +431,37 @@ export const featuredProjects: FeaturedProject[] = [
     title: "Gryf",
     category: "Fitness · Offline-first PWA",
     summary:
-      "A free, bilingual (EN / PL) workout tracker that keeps working with no signal in the gym and syncs when it can. Built like production software: no lost sets, resilient local storage and an end-to-end suite that runs in CI.",
+      "A free, bilingual (EN / PL) training app for the gym and for running that keeps working with no signal and syncs when it can. Built like production software: no lost sets, resilient local storage and an end-to-end suite that runs in CI.",
     highlights: [
-      "Offline-first logging with a durable write queue, so no set is ever lost",
-      "Installable PWA in English and Polish",
-      "32 isolated end-to-end tests, a CI audit and automated repo health checks",
-      "A rehearsed backup-and-restore drill for user data",
+      "Workout logging with sets, reps, RIR and a rest timer, plus an exercise library with muscle maps and technique cues",
+      "Progress analytics: total weight lifted, estimated 1RM and hard sets per muscle",
+      "GPS run tracking, training plans from 5 km upwards and a training calendar",
+      "Offline-first with a durable write queue, so no set is ever lost, and 32 end-to-end tests in CI",
     ],
     stack: ["React", "Vite", "Supabase", "IndexedDB", "PWA", "Cloudflare Pages"],
     status: "Live",
     visual: "fitness",
-    codeUrl: "https://github.com/Fewakes/Gryf",
+    screens: [
+      { src: "/projects/gryf/today.png", label: "Today" },
+      { src: "/projects/gryf/workout.png", label: "Workout logging" },
+      { src: "/projects/gryf/exercise.png", label: "Exercise guide" },
+      { src: "/projects/gryf/progress.png", label: "Progress" },
+      { src: "/projects/gryf/running.png", label: "Running" },
+      { src: "/projects/gryf/calendar.png", label: "Calendar" },
+    ],
+    // The GitHub repo is private, so there is no Source button. Add codeUrl here if you make it public.
   },
   {
     id: "finance",
     index: "03",
     title: "Finance Tracker",
     category: "Personal finance · Banking analytics",
-    // TODO(Jacob): add highlights + stack once you share the details or code.
+    // TODO(Jacob): add highlights, stack and a link once you share the details.
     summary:
-      "A banking and personal-finance tracking application. Accounts, transactions and spending in one place, with the analytics to see where the money actually goes.",
+      "A banking and personal-finance tracking application in active use. Accounts, transactions and spending in one place, with the analytics to see where the money actually goes.",
     highlights: [],
     stack: [],
-    status: "Case study in progress",
+    status: "Live",
     visual: "finance",
   },
 ];
@@ -513,7 +525,7 @@ export const experience: ExperienceItem[] = [
     current: true,
     roles: [
       {
-        title: "Support Engineer, Microsoft Data Platform",
+        title: "Consultant / Software Engineer, Microsoft Data Platform",
         points: [
           "Dedicated to Microsoft Fabric, Power BI, Power BI Report Server, SSRS, SSAS and Azure Analysis Services, plus Fabric data integration.",
           "Root-cause analysis of semantic-model performance, DAX, data modelling, refresh, connectivity and pipeline failures at enterprise scale.",
